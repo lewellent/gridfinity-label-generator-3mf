@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LabelInput } from "../types/label";
+import { BIT_SIZES } from "../data/bitSizes";
 import hexSvg from "../assets/hex.svg?raw";
 import insertSvg from "../assets/insert.svg?raw";
 import lockwasherSvg from "../assets/lockwasher.svg?raw";
@@ -74,6 +75,14 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
   const [line2Mode, setLine2Mode] = useState<"text" | "image">("text");
   const [selectedLine2Image, setSelectedLine2Image] = useState<string | null>(null);
   const [selectedClipart, setSelectedClipart] = useState<string | null>("torx");
+  const [bitSize, setBitSize] = useState<string | null>(null);
+  const bitOptions = selectedClipart ? BIT_SIZES[selectedClipart] ?? [] : [];
+
+  // A size only makes sense for the symbol it was picked for
+  function chooseClipart(id: string | null) {
+    setSelectedClipart(id);
+    setBitSize(null);
+  }
   const [labelWidth, setLabelWidth] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
 
@@ -81,20 +90,21 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
     const clip = CLIPARTS.find((c) => c.id === selectedClipart);
     const iconSvg = clip?.svg ?? "";
     const iconViewBox = clip?.viewBox;
+    const iconCaption = iconSvg && bitSize ? bitSize : undefined;
     if (line2Mode === "image" && selectedLine2Image) {
       const img = LINE2_IMAGES.find((i) => i.id === selectedLine2Image)!;
       const title = [line1].filter(Boolean).join(" ");
-      return { title, line1, line2: "", iconSvg, iconViewBox, line2Svg: img.svg, line2ViewBox: img.viewBox, labelWidth };
+      return { title, line1, line2: "", iconSvg, iconViewBox, iconCaption, line2Svg: img.svg, line2ViewBox: img.viewBox, labelWidth };
     }
     const title = [line1, line2].filter(Boolean).join(" ");
-    return { title, line1, line2, iconSvg, iconViewBox, labelWidth };
+    return { title, line1, line2, iconSvg, iconViewBox, iconCaption, labelWidth };
   }
 
   // Emit preview on every change, and once on mount
   useEffect(() => {
     if (!onPreviewChange) return;
     onPreviewChange(buildLabel());
-  }, [line1, line2, line2Mode, selectedLine2Image, selectedClipart, labelWidth, onPreviewChange]);
+  }, [line1, line2, line2Mode, selectedLine2Image, selectedClipart, bitSize, labelWidth, onPreviewChange]);
 
   const handleFocusEnter = (e: React.FocusEvent<HTMLFormElement>) => {
     if (onPreviewChange && !e.currentTarget.contains(e.relatedTarget as Node)) {
@@ -180,7 +190,7 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
           <button
             type="button"
             className={`symbol-item${selectedClipart === null ? " selected" : ""}`}
-            onClick={() => setSelectedClipart(null)}
+            onClick={() => chooseClipart(null)}
             title="No symbol — text uses the full label width"
           >
             <svg viewBox="0 0 40 40" width="40" height="40">
@@ -194,7 +204,7 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
               key={c.id}
               type="button"
               className={`symbol-item${selectedClipart === c.id ? " selected" : ""}`}
-              onClick={() => setSelectedClipart((prev) => (prev === c.id ? null : c.id))}
+              onClick={() => chooseClipart(selectedClipart === c.id ? null : c.id)}
               title={c.label}
             >
               <svg
@@ -217,6 +227,30 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
           ))}
         </div>
       </div>
+      {bitOptions.length > 0 && (
+        <div className="bit-size-section">
+          <span>Bit size under symbol</span>
+          <div className="bit-size-options">
+            <button
+              type="button"
+              className={`bit-chip${bitSize === null ? " selected" : ""}`}
+              onClick={() => setBitSize(null)}
+            >
+              None
+            </button>
+            {bitOptions.map((size) => (
+              <button
+                key={size}
+                type="button"
+                className={`bit-chip${bitSize === size ? " selected" : ""}`}
+                onClick={() => setBitSize(bitSize === size ? null : size)}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="width-selector">
         <span>Label Width</span>
         <div className="mode-toggle">

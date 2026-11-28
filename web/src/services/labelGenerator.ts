@@ -15,6 +15,7 @@ import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { FontLoader, type Font } from "three/examples/jsm/loaders/FontLoader.js";
 import type { LabelInput } from "../types/label";
 import type { ThreeMfObject } from "./threemf";
+import { CAPTION_GAP, CAPTION_HEIGHT } from "../data/bitSizes";
 
 const EMBOSS_HEIGHT = 0.4;
 
@@ -218,8 +219,24 @@ function buildSvgMeshInBox(svgString: string, box: Rect): Mesh | null {
   return extruded;
 }
 
-function buildIconMesh(iconSvg: string): Mesh | null {
-  return buildSvgMeshInBox(iconSvg, SVG_BOX);
+function buildIconMesh(iconSvg: string, caption?: string): Mesh[] {
+  const cap = caption?.trim();
+  if (!cap) {
+    const mesh = buildSvgMeshInBox(iconSvg, SVG_BOX);
+    return mesh ? [mesh] : [];
+  }
+  // Caption along the bottom of the icon box, symbol shrunk into the space above
+  const captionBox: Rect = { ...SVG_BOX, y2: SVG_BOX.y1 + CAPTION_HEIGHT };
+  const symbolBox: Rect = { ...SVG_BOX, y1: captionBox.y2 + CAPTION_GAP };
+  const meshes: Mesh[] = [];
+  const symbol = buildSvgMeshInBox(iconSvg, symbolBox);
+  if (symbol) meshes.push(symbol);
+  const world = toWorldBox(captionBox);
+  const size = getBoxSize(world);
+  const fontSize = chooseTextSizeForBox(cap, size.width, size.height);
+  const text = createTextLineMesh(cap, fontSize, world.x1, world.y1, size.width, size.height);
+  if (text) meshes.push(text);
+  return meshes;
 }
 
 function buildIconTextMeshes(text: string): Mesh[] {
@@ -364,8 +381,7 @@ async function buildLabelScene(label: LabelInput): Promise<LabelScene> {
   if (label.iconText) {
     markings.push(...buildIconTextMeshes(label.iconText));
   } else {
-    const iconMesh = buildIconMesh(label.iconSvg);
-    if (iconMesh) markings.push(iconMesh);
+    markings.push(...buildIconMesh(label.iconSvg, label.iconCaption));
   }
   markings.push(...buildTextMeshes(label));
 

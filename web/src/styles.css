@@ -486,3 +486,40 @@ button:disabled {
 .export-colors-title {
   font-weight: 600;
 }
+
+/* Bit size picker */
+
+.bit-size-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.bit-size-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bit-chip {
+  margin: 0;
+  padding: 3px 10px;
+  min-width: 0;
+  font-size: 0.85rem;
+  background: #0f172a;
+  color: #94a3b8;
+  border: 2px solid #334155;
+  border-radius: 6px;
+}
+
+.bit-chip:hover:not(.selected) {
+  color: #e2e8f0;
+  background: #1e293b;
+}
+
+.bit-chip.selected {
+  background: #14532d;
+  border-color: #166534;
+  color: #86efac;
+}

@@ -4,6 +4,7 @@ Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen
 
 - Each label is one object with two parts: the base (filament 1) and the text + symbols (filament 2).
 - Batch downloads of pre-defined labels become a single 3MF with every label laid out on one plate.
+- Drive symbols (Phillips, Torx, Hex, Robertson, Slot) can print a standard bit size under the symbol (PH2, T20, H4, SQ2, SL5.5…).
 - STL export is still available.
 - Base / text colors drive the on-page preview. Slicers take the actual colors from your filament slots, so set slot 2 to white.
 

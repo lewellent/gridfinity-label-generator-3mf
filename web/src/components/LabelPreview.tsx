@@ -1,4 +1,5 @@
 import type { LabelInput } from "../types/label";
+import { CAPTION_GAP, CAPTION_HEIGHT } from "../data/bitSizes";
 
 // Label DXF paths extracted from label.svg (Inkscape DXF export, 96 dpi).
 // LABEL_TRANSFORM maps local px → overlay mm (0..37.8 × 0..11.5):
@@ -87,6 +88,49 @@ export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFF
     );
   }
 
+  function renderSymbol(svg: string, viewBox: string | undefined, box: typeof ICON_BOX) {
+    const encoded = encodeURIComponent(svg);
+    if (viewBox) {
+      return (
+        <svg
+          key="symbol"
+          x={box.x}
+          y={box.y}
+          width={box.w}
+          height={box.h}
+          viewBox={viewBox}
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <defs>
+            <filter id="icon-to-white">
+              <feColorMatrix type="matrix" values={tint} />
+            </filter>
+          </defs>
+          <image
+            href={`data:image/svg+xml;charset=utf-8,${encoded}`}
+            x="0"
+            y="0"
+            width="793.70079"
+            height="1122.5197"
+            filter="url(#icon-to-white)"
+          />
+        </svg>
+      );
+    }
+    return (
+      <image
+        key="symbol"
+        href={`data:image/svg+xml;charset=utf-8,${encoded}`}
+        x={box.x}
+        y={box.y}
+        width={box.w}
+        height={box.h}
+        preserveAspectRatio="xMidYMid meet"
+        filter="url(#lp-to-white)"
+      />
+    );
+  }
+
   function renderIcon() {
     if (!label) return null;
 
@@ -116,44 +160,27 @@ export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFF
     }
 
     if (label.iconSvg) {
-      const encoded = encodeURIComponent(label.iconSvg);
-      if (label.iconViewBox) {
-        return (
-          <svg
-            x={ICON_BOX.x}
-            y={ICON_BOX.y}
-            width={ICON_BOX.w}
-            height={ICON_BOX.h}
-            viewBox={label.iconViewBox}
-            preserveAspectRatio="xMidYMid meet"
-          >
-            <defs>
-              <filter id="icon-to-white">
-                <feColorMatrix type="matrix" values={tint} />
-              </filter>
-            </defs>
-            <image
-              href={`data:image/svg+xml;charset=utf-8,${encoded}`}
-              x="0"
-              y="0"
-              width="793.70079"
-              height="1122.5197"
-              filter="url(#icon-to-white)"
-            />
-          </svg>
-        );
-      }
-      return (
-        <image
-          href={`data:image/svg+xml;charset=utf-8,${encoded}`}
-          x={ICON_BOX.x}
-          y={ICON_BOX.y}
-          width={ICON_BOX.w}
-          height={ICON_BOX.h}
-          preserveAspectRatio="xMidYMid meet"
-          filter="url(#lp-to-white)"
-        />
-      );
+      const caption = label.iconCaption?.trim();
+      // With a caption the symbol shrinks into the top of the icon box
+      const box = caption
+        ? { ...ICON_BOX, h: ICON_BOX.h - CAPTION_HEIGHT - CAPTION_GAP }
+        : ICON_BOX;
+      const captionEl = caption ? (
+        <text
+          key="caption"
+          x={ICON_BOX.x + ICON_BOX.w / 2}
+          y={ICON_BOX.y + ICON_BOX.h - CAPTION_HEIGHT / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={fittingFontSize(caption, ICON_BOX.w, CAPTION_HEIGHT * 1.25)}
+          fill={markColor}
+          fontWeight="bold"
+          fontFamily={FONT}
+        >
+          {caption}
+        </text>
+      ) : null;
+      return [renderSymbol(label.iconSvg, label.iconViewBox, box), captionEl];
     }
 
     return null;
