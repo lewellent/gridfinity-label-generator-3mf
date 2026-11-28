@@ -1,0 +1,10 @@
+node_modules/
+server/node_modules/
+web/node_modules/
+server/dist/
+web/dist/
+web/tsconfig.tsbuildinfo
+archive/
+newassets/
+.claude/
+.DS_Store
