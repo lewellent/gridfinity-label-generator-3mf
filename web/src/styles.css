@@ -237,6 +237,23 @@ a {
   color: rgba(255, 255, 255, 0.75);
 }
 
+.seg-width {
+  align-items: center;
+}
+
+.seg-label {
+  padding: 0 8px 0 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.seg-width button {
+  min-width: 64px;
+  padding: 6px 10px;
+  font-size: 1.15rem;
+}
+
 .seg-small {
   border-width: 2px;
   box-shadow: none;
@@ -850,6 +867,23 @@ a {
   .seg button {
     flex: 1;
     padding: 6px 8px;
+  }
+
+  /* Six width options: label on top, then two rows of three */
+  .seg-width {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-radius: 22px;
+  }
+
+  .seg-width .seg-label {
+    grid-column: 1 / -1;
+    padding: 4px 8px 0;
+  }
+
+  .seg-width button {
+    min-width: 0;
+    border-radius: 16px;
   }
 
   .stage-actions,

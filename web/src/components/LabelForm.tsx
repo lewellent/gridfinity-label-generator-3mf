@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { LabelInput } from "../types/label";
+import type { LabelInput, LabelWidth } from "../types/label";
 import { BIT_SIZES } from "../data/bitSizes";
 import hexSvg from "../assets/hex.svg?raw";
 import insertSvg from "../assets/insert.svg?raw";
@@ -64,7 +64,7 @@ const LINE2_IMAGES = [
 interface LabelFormProps {
   id: string;
   font: string;
-  labelWidth: 1 | 2 | 3;
+  labelWidth: LabelWidth;
   onGenerate: (input: LabelInput) => Promise<void>;
   onPreviewChange: (label: LabelInput) => void;
 }

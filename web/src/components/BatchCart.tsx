@@ -141,7 +141,7 @@ export function BatchCart({
                         {item.label.title || "Untitled"}
                       </span>
                       <span className="cart-size">
-                        {units} {units === 1 ? "unit" : "units"}
+                        {units} {units === 1 ? "unit" : "units"} wide
                       </span>
                     </div>
                     <div className="cart-actions">

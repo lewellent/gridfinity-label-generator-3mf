@@ -124,7 +124,8 @@ function bounds(parts: ThreeMfPart[]) {
   return { minX, minY, minZ, maxX, maxY, maxZ };
 }
 
-const PLATE_MARGIN = 20;
+// 3 mm clear at each plate edge, enough for a 6-unit label (247.8 mm) on a 256 mm plate
+const PLATE_MARGIN = 6;
 const LABEL_GAP = 3;
 
 function shelfRows(sizes: { w: number; h: number }[], usable: number, gap: number) {

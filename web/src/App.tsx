@@ -8,10 +8,10 @@ import { downloadLabel, downloadLabels, labelFootprint } from "./services/api";
 import { fitsOnPlate } from "./services/threemf";
 import { saveBlob } from "./services/download";
 import { DEFAULT_FONT } from "./data/fonts";
-import type { LabelInput } from "./types/label";
+import type { LabelInput, LabelWidth } from "./types/label";
 
 const FORM_ID = "label-form";
-const WIDTHS = [1, 2, 3] as const;
+const WIDTHS = [1, 2, 3, 4, 5, 6] as const;
 
 function slugifyTitle(value: string): string {
   return (
@@ -57,7 +57,7 @@ function hasText(label: LabelInput | null): label is LabelInput {
 export function App() {
   const [previewLabel, setPreviewLabel] = useState<LabelInput | null>(null);
   const [font, setFont] = useState(DEFAULT_FONT);
-  const [labelWidth, setLabelWidth] = useState<1 | 2 | 3>(1);
+  const [labelWidth, setLabelWidth] = useState<LabelWidth>(1);
   const [colors, setColors] = useState<LabelColors>({
     baseColor: "#1E1E1E",
     markColor: "#FFFFFF",
@@ -160,15 +160,19 @@ export function App() {
             />
           </div>
           <div className="stage-bar">
-            <div className="seg" role="group" aria-label="Label width">
+            <div className="seg seg-width" role="group" aria-labelledby="width-label">
+              <span id="width-label" className="seg-label">
+                Units wide
+              </span>
               {WIDTHS.map((w) => (
                 <button
                   key={w}
                   type="button"
                   aria-pressed={labelWidth === w}
+                  aria-label={`${w} ${w === 1 ? "unit" : "units"}, ${(37.8 + (w - 1) * 42).toFixed(1)} mm`}
                   onClick={() => setLabelWidth(w)}
                 >
-                  {w} {w === 1 ? "unit" : "units"}
+                  {w}
                   <small>{(37.8 + (w - 1) * 42).toFixed(1)} mm</small>
                 </button>
               ))}

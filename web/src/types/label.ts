@@ -1,3 +1,5 @@
+export type LabelWidth = 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface LabelInput {
   id?: string;
   title: string;
@@ -9,7 +11,7 @@ export interface LabelInput {
   iconCaption?: string; // small text printed under the symbol, e.g. a bit size like "PH2"
   line2Svg?: string;    // SVG to render in the line-2 box instead of text
   line2ViewBox?: string; // viewBox crop for line2Svg (A4-canvas SVGs need cropping)
-  labelWidth?: 1 | 2 | 3; // number of gridfinity units wide (37.8 + (n-1)*42 mm)
+  labelWidth?: LabelWidth; // number of gridfinity units wide (37.8 + (n-1)*42 mm)
   font?: string;          // id from LABEL_FONTS
 }
 
