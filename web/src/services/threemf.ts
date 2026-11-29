@@ -124,9 +124,10 @@ function bounds(parts: ThreeMfPart[]) {
   return { minX, minY, minZ, maxX, maxY, maxZ };
 }
 
-/** Simple row-major shelf layout centred on the plate. */
-function layout(sizes: { w: number; h: number }[], plate: number, gap = 3): { x: number; y: number }[] {
-  const usable = plate - 20;
+const PLATE_MARGIN = 20;
+const LABEL_GAP = 3;
+
+function shelfRows(sizes: { w: number; h: number }[], usable: number, gap: number) {
   const rows: { items: number[]; width: number; height: number }[] = [];
   let row = { items: [] as number[], width: 0, height: 0 };
   sizes.forEach((s, i) => {
@@ -140,8 +141,23 @@ function layout(sizes: { w: number; h: number }[], plate: number, gap = 3): { x:
     row.items.push(i);
   });
   if (row.items.length) rows.push(row);
+  return rows;
+}
 
-  const totalH = rows.reduce((acc, r) => acc + r.height, 0) + gap * (rows.length - 1);
+function plateRowsHeight(rows: { height: number }[], gap: number): number {
+  return rows.reduce((acc, r) => acc + r.height, 0) + gap * Math.max(0, rows.length - 1);
+}
+
+/** Whether objects of these footprints (mm) fit on one plate with the shelf layout. */
+export function fitsOnPlate(sizes: { w: number; h: number }[], plate = 256): boolean {
+  const usable = plate - PLATE_MARGIN;
+  return plateRowsHeight(shelfRows(sizes, usable, LABEL_GAP), LABEL_GAP) <= usable;
+}
+
+/** Simple row-major shelf layout centred on the plate. */
+function layout(sizes: { w: number; h: number }[], plate: number, gap = LABEL_GAP): { x: number; y: number }[] {
+  const rows = shelfRows(sizes, plate - PLATE_MARGIN, gap);
+  const totalH = plateRowsHeight(rows, gap);
   const centres: { x: number; y: number }[] = new Array(sizes.length);
   // Fill from the top of the plate down so the first label is at the top
   let y = plate / 2 + totalH / 2;

@@ -6,6 +6,8 @@ interface LabelPreviewProps {
   label: LabelInput | null;
   baseColor?: string;
   markColor?: string;
+  /** Display scale; the preview never grows wider than its container. */
+  pxPerMm?: number;
 }
 
 /** Mix `hex` toward white (dark colors) or black (light colors) by `amount`. */
@@ -22,7 +24,7 @@ function shade(hex: string, amount: number): string {
  * Top-down render of the actual generated geometry, so text sizes and
  * positions match the exported file.
  */
-export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFFF" }: LabelPreviewProps) {
+export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFFF", pxPerMm = 14 }: LabelPreviewProps) {
   const [data, setData] = useState<LabelPreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,14 +57,14 @@ export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFF
   // A hairline stroke in the fill color hides antialiasing seams between triangles
   const seam = { strokeWidth: 0.03, strokeLinejoin: "round" as const };
   const rimColor = shade(baseColor, 0.12);
-  // Roughly 14 px per mm, so wider labels show wider, until the stage is full
+  // Wider labels show wider, until the container is full
   const widthMm = Number(data.viewBox.split(" ")[2]);
   return (
     <svg
       className="preview-svg"
       viewBox={data.viewBox}
       xmlns="http://www.w3.org/2000/svg"
-      style={{ width: `min(100%, ${Math.round(widthMm * 14)}px)` }}
+      style={{ width: `min(100%, ${Math.round(widthMm * pxPerMm)}px)` }}
       role="img"
       aria-label={label ? `Label preview: ${label.title}` : "Label preview"}
     >

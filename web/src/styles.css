@@ -63,10 +63,20 @@ a {
   text-underline-offset: 3px;
 }
 
-.page {
-  max-width: 1120px;
+/* Page plus batch cart. The cart is a sticky right column on wide screens
+   and a bottom sheet on narrower ones. */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 28px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 40px 24px 56px;
+  padding: 0 24px;
+}
+
+.page {
+  min-width: 0;
+  padding: 40px 0 56px;
 }
 
 /* ---------- Masthead ---------- */
@@ -135,8 +145,29 @@ a {
   margin-top: 18px;
 }
 
-.download {
-  min-width: 220px;
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.download-one {
+  padding: 12px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: var(--shadow-control);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.download-one:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.add-batch {
+  min-width: 200px;
   padding: 14px 28px;
   border: 3px solid var(--ink);
   border-radius: 999px;
@@ -146,14 +177,14 @@ a {
   font-weight: 800;
 }
 
-.download:active:not(:disabled) {
+.add-batch:active:not(:disabled) {
   transform: translate(3px, 3px);
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.download:disabled {
-  cursor: progress;
-  opacity: 0.8;
+.add-batch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .error {
@@ -476,6 +507,203 @@ a {
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
 }
 
+/* ---------- Batch cart ---------- */
+
+.cart {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  margin-top: 40px;
+  border: 3px solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.cart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  background: var(--sun);
+  text-align: left;
+  cursor: default;
+}
+
+.cart-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cart-count {
+  font-weight: 700;
+}
+
+.cart-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.cart-empty {
+  margin: 6px 6px 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.cart-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-control);
+  background: var(--mist);
+}
+
+.cart-item-new {
+  animation: cart-added 900ms ease-out;
+}
+
+@keyframes cart-added {
+  from {
+    background: var(--sun);
+  }
+  to {
+    background: var(--mist);
+  }
+}
+
+/* The label mockup sits on the same blue as the main preview */
+.cart-mock {
+  display: grid;
+  place-items: center;
+  padding: 12px 8px;
+  border-radius: 10px;
+  background: var(--plate-deep);
+}
+
+.cart-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cart-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-size {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.cart-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.stepper button {
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stepper button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.stepper span {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.cart-remove,
+.cart-clear {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.cart-remove {
+  color: var(--ink-soft);
+}
+
+.cart-foot {
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  border-top: 2px dashed rgba(21, 23, 61, 0.2);
+}
+
+.cart-room {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.cart-download {
+  padding: 14px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cart-download:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cart-clear {
+  justify-self: center;
+  color: var(--ink-soft);
+}
+
 /* ---------- Footer ---------- */
 
 .footer {
@@ -492,6 +720,59 @@ a {
 
 /* ---------- Small screens ---------- */
 
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 72px;
+  }
+
+  /* Bottom sheet: the yellow header is always visible and toggles the list */
+  .cart {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 10;
+    max-width: 560px;
+    max-height: none;
+    margin: 0 auto;
+  }
+
+  .cart-head {
+    cursor: pointer;
+    border-bottom-width: 0;
+  }
+
+  .cart-head::after {
+    content: "";
+    align-self: center;
+    width: 10px;
+    height: 10px;
+    margin-left: auto;
+    border-right: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    transform: rotate(-135deg) translate(-2px, -2px);
+  }
+
+  .cart-open .cart-head {
+    border-bottom-width: 3px;
+  }
+
+  .cart-open .cart-head::after {
+    transform: rotate(45deg) translate(-2px, -2px);
+  }
+
+  .cart:not(.cart-open) .cart-body,
+  .cart:not(.cart-open) .cart-foot {
+    display: none;
+  }
+
+  .cart-open .cart-body {
+    max-height: 55vh;
+  }
+}
+
 @media (max-width: 860px) {
   .controls {
     grid-template-columns: minmax(0, 1fr);
@@ -499,8 +780,12 @@ a {
 }
 
 @media (max-width: 560px) {
+  .shell {
+    padding: 0 16px 72px;
+  }
+
   .page {
-    padding: 28px 16px 40px;
+    padding: 28px 0 40px;
   }
 
   .tray {
@@ -522,7 +807,9 @@ a {
     padding: 6px 8px;
   }
 
-  .download {
+  .stage-actions,
+  .add-batch,
+  .download-one {
     width: 100%;
   }
 
@@ -536,7 +823,11 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .download:active:not(:disabled) {
+  .add-batch:active:not(:disabled) {
     transform: none;
+  }
+
+  .cart-item-new {
+    animation: none;
   }
 }
