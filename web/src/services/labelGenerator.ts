@@ -25,12 +25,14 @@ const EMBOSS_HEIGHT = 0.4;
 // font size, making strokes proportionally thicker — important for sliceability.
 const TRACKING = 0.95;
 
-// Content area in label coordinates (mm). A 1-unit label's markings span
-// x 2.0..34.5; wider labels extend the right edge by 42 mm per extra unit.
+// Content area in label coordinates (mm). x = 0 is 1.5 mm in from the label's
+// left end, and FRAME_WIDTH_1U is the matching span that stops 1.5 mm short of
+// the right end, so equal margins inside this frame are equal on the label.
+// Wider labels add 42 mm per extra unit.
 const CONTENT_LEFT = 2.0;
-// 2- and 3-unit labels get three times the left margin
+// Margin at each end; 2- and 3-unit labels get three times as much
 const CONTENT_LEFT_WIDE = CONTENT_LEFT * 3;
-const CONTENT_RIGHT_1U = 34.5;
+const FRAME_WIDTH_1U = 37.8 - 2 * 1.5;
 const CONTENT_BOTTOM = 0.5;
 const CONTENT_TOP = 10;
 const ICON_SIZE = 9.5;
@@ -260,8 +262,7 @@ function textInBox(text: string, size: number, box: Rect): Mesh | null {
  * Symbol (plus optional bit size caption) or icon text at the left of the
  * label. Returns the meshes and the x where the text lines may start.
  */
-function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; textLeft: number } {
-  const left = wide ? CONTENT_LEFT_WIDE : CONTENT_LEFT;
+function buildIconArea(label: LabelInput, wide: boolean, left: number): { meshes: Mesh[]; textLeft: number } {
   const iconBox: Rect = {
     x1: left,
     y1: CONTENT_BOTTOM,
@@ -430,10 +431,12 @@ async function buildLabelScene(label: LabelInput): Promise<LabelScene> {
   const baseMesh = cloneBaseMesh();
   if (extraWidth > 0) widenGeometry(baseMesh.geometry, extraWidth);
 
-  const icon = buildIconArea(label, width > 1);
+  // Right margin matches the left one
+  const margin = width > 1 ? CONTENT_LEFT_WIDE : CONTENT_LEFT;
+  const icon = buildIconArea(label, width > 1, margin);
   const markings: Mesh[] = [
     ...icon.meshes,
-    ...buildTextMeshes(label, icon.textLeft, CONTENT_RIGHT_1U + extraWidth),
+    ...buildTextMeshes(label, icon.textLeft, FRAME_WIDTH_1U + extraWidth - margin),
   ];
 
   baseMesh.updateMatrixWorld(true);
