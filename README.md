@@ -1,12 +1,13 @@
-# Gridfinity Label Generator — 3MF fork
+# Bin Label Maker
 
-Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen/gridfinityLabelGenerator) (MIT) that adds **two-color 3MF export**:
+Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen/gridfinityLabelGenerator) (MIT), reworked around **two-color 3MF export**:
 
 - Each label is one object with two parts: the base (filament 1) and the text + symbols (filament 2).
-- Batch downloads of pre-defined labels become a single 3MF with every label laid out on one plate.
+- Six label fonts: Helvetiker, plus Inter, Atkinson Hyperlegible, Oswald, Fredoka and JetBrains Mono (SIL Open Font License, via Fontsource; license texts in `web/public/fonts`).
 - Drive symbols (Phillips, Torx, Hex, Robertson, Slot) can print a standard bit size with the symbol (PH2, T-20, H4, SQ2, SL5.5…): under it on 1-unit labels, beside it on 2- and 3-unit labels.
-- STL export is still available.
-- Base / text colors drive the on-page preview. Slicers take the actual colors from your filament slots, so set slot 2 to white.
+- The preview is drawn from the generated geometry, so it matches the exported file.
+- Label / text colors drive the preview. Slicers take the actual colors from your filament slots, so load the text color into slot 2.
+- Removed from the original: STL export, the CNC Kitchen store label catalog, and the store header.
 
 Run locally:
 
@@ -14,7 +15,7 @@ Run locally:
 cd web && npm install && npm run dev
 ```
 
-Dev checks: `npx vite-node scripts/gen-3mf.ts -- out.3mf` writes sample 3MFs using the real generator.
+Dev checks: `npx vite-node scripts/gen-3mf.ts -- out.3mf` writes a sample 3MF per font using the real generator.
 
 ---
 

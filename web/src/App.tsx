@@ -1,129 +1,107 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LabelForm } from "./components/LabelForm";
 import { LabelPreview } from "./components/LabelPreview";
-import { PredefinedSelector } from "./components/PredefinedSelector";
-import { ExportSettings } from "./components/ExportSettings";
-import { downloadBatch, downloadSingle, fetchPredefined, type ExportOptions } from "./services/api";
+import { ColorSettings, type LabelColors } from "./components/ColorSettings";
+import { FontPicker } from "./components/FontPicker";
+import { downloadLabel } from "./services/api";
 import { saveBlob } from "./services/download";
-import type { LabelInput, PredefinedLabel } from "./types/label";
+import { DEFAULT_FONT } from "./data/fonts";
+import type { LabelInput } from "./types/label";
+
+const FORM_ID = "label-form";
+const WIDTHS = [1, 2, 3] as const;
 
 function slugifyTitle(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "") || "label";
-}
-
-function buildBatchZipFileName(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const seconds = String(date.getSeconds()).padStart(2, "0");
-
-  return `${year}${month}${day}-${hours}${minutes}${seconds}_batchExport`;
+  return (
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "label"
+  );
 }
 
 export function App() {
-  const [labels, setLabels] = useState<PredefinedLabel[]>([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [previewLabel, setPreviewLabel] = useState<LabelInput | null>(null);
-  const [activePanel, setActivePanel] = useState<"custom" | "predefined">("custom");
-  const [exportOptions, setExportOptions] = useState<ExportOptions>({
-    format: "3mf",
-    baseColor: "#1E1E1E",
-    markColor: "#FFFFFF",
-  });
-  const ext = exportOptions.format;
+  const [font, setFont] = useState(DEFAULT_FONT);
+  const [labelWidth, setLabelWidth] = useState<1 | 2 | 3>(1);
+  const [colors, setColors] = useState<LabelColors>({ baseColor: "#1E1E1E", markColor: "#FFFFFF" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const run = async () => {
-      try {
-        setLabels(await fetchPredefined());
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load predefined labels");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    run();
-  }, []);
-
-  const handleCustom = async (input: LabelInput) => {
+  const handleDownload = async (label: LabelInput) => {
     setError("");
+    setBusy(true);
     try {
-      const blob = await downloadSingle(input, exportOptions);
-      saveBlob(blob, `${slugifyTitle(input.title)}.${ext}`);
+      saveBlob(await downloadLabel(label), `${slugifyTitle(label.title)}.3mf`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Export failed");
-    }
-  };
-
-  const handleBatch = async (selected: PredefinedLabel[]) => {
-    setError("");
-    try {
-      const result = await downloadBatch(selected, exportOptions);
-      if (result.isZip) {
-        saveBlob(result.blob, `${buildBatchZipFileName()}.zip`);
-      } else if (selected.length === 1) {
-        saveBlob(result.blob, `${slugifyTitle(selected[0].title)}.${ext}`);
-      } else {
-        saveBlob(result.blob, `${buildBatchZipFileName()}.${ext}`);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Export failed");
+      setError(err instanceof Error ? err.message : "The 3MF could not be created.");
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <main className="app">
-      <a href="https://geni.us/CNCStoreLabelGen" target="_blank" rel="noopener noreferrer">
-        <img src={`${import.meta.env.BASE_URL}header.jpg`} alt="CNC Kitchen" className="header-banner" />
-      </a>
-      <header>
-        <h1>Gridfinity Label Generator (Beta)</h1>
+    <div className="page">
+      <header className="masthead">
+        <h1>Bin Label Maker</h1>
+        <p>Two-color labels for Gridfinity bins, downloaded as a 3MF that's ready to slice.</p>
       </header>
 
-      <div className="info-box">
-        <p>
-          Labels are designed for{" "}
-          <a href="https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame" target="_blank" rel="noopener noreferrer">
-            the Gridfinity Bin with Printable Label by Pred
-          </a>
-          . Print at <strong>0.2 mm layer height</strong> with a{" "}
-          <strong>color change in layer 3</strong> for best contrast — or download a{" "}
-          <strong>3MF</strong>, where the text and symbols are already a separate part on their own filament.{" "}
-          The <strong>Arachne wall generator</strong> is recommended for sharper detail.
-        </p>
-        <p>
-          Includes pre-defined labels for all <strong>CNC Kitchen fasteners &amp; inserts</strong>.
-        </p>
-        <p className="info-beta">
-          ⚠️ This is a <strong>beta</strong> — found a bug or want a new feature?{" "}
-          Open an issue on{" "}
-          <a href="https://github.com/CNCKitchen/gridfinityLabelGenerator/issues" target="_blank" rel="noopener noreferrer">GitHub</a>{" "}
-          or comment on{" "}
-          <a href="https://www.printables.com/model/1635048-gridfinity-label-generator-web-app" target="_blank" rel="noopener noreferrer">Printables</a>.
-        </p>
-      </div>
-
-      {loading ? <p>Loading predefined labels...</p> : null}
-      {error ? <p className="error">{error}</p> : null}
-
-      <section className="panel preview-panel">
-        <LabelPreview label={previewLabel} baseColor={exportOptions.baseColor} markColor={exportOptions.markColor} />
+      <section className="stage" aria-label="Label preview">
+        <div className="tray">
+          <LabelPreview label={previewLabel} baseColor={colors.baseColor} markColor={colors.markColor} />
+        </div>
+        <div className="stage-bar">
+          <div className="seg" role="group" aria-label="Label width">
+            {WIDTHS.map((w) => (
+              <button key={w} type="button" aria-pressed={labelWidth === w} onClick={() => setLabelWidth(w)}>
+                {w} {w === 1 ? "unit" : "units"}
+                <small>{(37.8 + (w - 1) * 42).toFixed(1)} mm</small>
+              </button>
+            ))}
+          </div>
+          <button type="submit" form={FORM_ID} className="download" disabled={busy}>
+            {busy ? "Building 3MF…" : "Download 3MF"}
+          </button>
+        </div>
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </section>
 
-      <ExportSettings value={exportOptions} onChange={setExportOptions} />
-
-      <div className="layout">
-        <LabelForm format={ext} onGenerate={handleCustom} onPreviewChange={setPreviewLabel} isActive={activePanel === "custom"} onActivate={() => setActivePanel("custom")} />
-        <PredefinedSelector format={ext} labels={labels} onGenerate={handleBatch} onPreviewChange={setPreviewLabel} isActive={activePanel === "predefined"} onActivate={() => setActivePanel("predefined")} />
+      <div className="controls">
+        <LabelForm
+          id={FORM_ID}
+          font={font}
+          labelWidth={labelWidth}
+          onGenerate={handleDownload}
+          onPreviewChange={setPreviewLabel}
+        />
+        <div className="side">
+          <FontPicker value={font} sample={previewLabel?.line1 ?? ""} onChange={setFont} />
+          <ColorSettings value={colors} onChange={setColors} />
+        </div>
       </div>
-    </main>
+
+      <footer className="footer">
+        <p>
+          Fits the{" "}
+          <a href="https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame" target="_blank" rel="noopener noreferrer">
+            Gridfinity bin with printable label by Pred
+          </a>
+          . For the cleanest text, print at 0.2 mm layers with the Arachne wall generator.
+        </p>
+        <p>
+          Based on CNC Kitchen's{" "}
+          <a href="https://github.com/CNCKitchen/gridfinityLabelGenerator" target="_blank" rel="noopener noreferrer">
+            Gridfinity Label Generator
+          </a>
+          . Fonts are licensed under the SIL Open Font License.
+        </p>
+      </footer>
+    </div>
   );
 }

@@ -10,14 +10,6 @@ export interface LabelInput {
   line2Svg?: string;    // SVG to render in the line-2 box instead of text
   line2ViewBox?: string; // viewBox crop for line2Svg (A4-canvas SVGs need cropping)
   labelWidth?: 1 | 2 | 3; // number of gridfinity units wide (37.8 + (n-1)*42 mm)
+  font?: string;          // id from LABEL_FONTS
 }
 
-export type LabelCategory = "fasteners" | "inserts";
-export type IconKey = "tx" | "washer" | "washer_large" | "screwLowHead" | "insert" | "nut" | "nylock";
-
-export interface PredefinedLabel extends LabelInput {
-  icon: IconKey;
-  category: LabelCategory;
-  size: string;
-  wrenchSize?: string;
-}

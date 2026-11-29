@@ -1,7 +1,6 @@
 import {
   Box3,
   ExtrudeGeometry,
-  Group,
   Mesh,
   MeshNormalMaterial,
   Shape,
@@ -9,10 +8,11 @@ import {
   ShapePath,
   type BufferGeometry,
 } from "three";
-import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { FontLoader, type Font } from "three/examples/jsm/loaders/FontLoader.js";
+import { TTFLoader } from "three/examples/jsm/loaders/TTFLoader.js";
+import { DEFAULT_FONT, LABEL_FONTS } from "../data/fonts";
 import type { LabelInput } from "../types/label";
 import type { ThreeMfObject } from "./threemf";
 
@@ -34,14 +34,14 @@ const ICON_SIZE = 9.5;
 // Vertical gap between text line 1 and line 2
 const LINE_GAP = 0.6;
 
-// Bit size caption. Helvetiker Bold strokes are ~0.2x the font size, so these
-// sizes keep strokes at or above ~0.6 mm for a 0.4 mm nozzle.
+// Bit size caption height in mm. Bold strokes are roughly 0.2x the text
+// height, so this keeps strokes near 0.6-0.7 mm for a 0.4 mm nozzle.
 // 1-unit labels: caption under the symbol; the icon column widens to fit it.
-const CAPTION_SIZE = 3.4;
+const CAPTION_HEIGHT = 3.4;
 const CAPTION_MAX_COLUMN = 12.5;
 const CAPTION_GAP = 0.6;
 // 2- and 3-unit labels: caption beside the symbol, full-size symbol.
-const CAPTION_SIZE_WIDE = 5.5;
+const CAPTION_HEIGHT_WIDE = 5.5;
 const CAPTION_MAX_WIDTH_WIDE = 20;
 const CAPTION_SIDE_GAP = 1.2;
 
@@ -50,7 +50,6 @@ type Rect = { x1: number; y1: number; x2: number; y2: number };
 const material = new MeshNormalMaterial();
 const stlLoader = new STLLoader();
 const svgLoader = new SVGLoader();
-const exporter = new STLExporter();
 
 // Lazy-initialized state
 let _init: Promise<void> | null = null;
@@ -59,16 +58,32 @@ let topZ: number;
 let CONTENT_ORIGIN_X: number;
 let CONTENT_ORIGIN_Y: number;
 let font: Font;
+const fonts = new Map<string, Promise<Font>>();
+
+function loadFont(id: string | undefined): Promise<Font> {
+  const def = LABEL_FONTS.find((f) => f.id === id) ?? LABEL_FONTS.find((f) => f.id === DEFAULT_FONT)!;
+  let p = fonts.get(def.id);
+  if (!p) {
+    p = (async () => {
+      const resp = await fetch(`${import.meta.env.BASE_URL}${def.file}`);
+      if (!resp.ok) throw new Error(`Failed to load font ${def.name}`);
+      const json = def.file.endsWith(".json")
+        ? await resp.json()
+        : new TTFLoader().parse(await resp.arrayBuffer());
+      return new FontLoader().parse(json);
+    })();
+    p.catch(() => fonts.delete(def.id));
+    fonts.set(def.id, p);
+  }
+  return p;
+}
 
 function ensureInitialized(): Promise<void> {
   if (_init) return _init;
   const base = import.meta.env.BASE_URL;
   _init = (async () => {
-    const [stlResp, fontResp] = await Promise.all([
-      fetch(`${base}GridfinityBinLabel.stl`),
-      fetch(`${base}helvetiker_bold.typeface.json`),
-    ]);
-    if (!stlResp.ok || !fontResp.ok) {
+    const stlResp = await fetch(`${base}GridfinityBinLabel.stl`);
+    if (!stlResp.ok) {
       throw new Error("Failed to load label assets");
     }
     baseGeometry = stlLoader.parse(await stlResp.arrayBuffer());
@@ -77,7 +92,6 @@ function ensureInitialized(): Promise<void> {
     topZ = bounds.max.z;
     CONTENT_ORIGIN_X = bounds.min.x + 1.5;
     CONTENT_ORIGIN_Y = bounds.min.y + 0.5;
-    font = new FontLoader().parse(await fontResp.json());
   })();
   return _init;
 }
@@ -212,7 +226,7 @@ function buildSvgMeshInBox(svgString: string, box: Rect): Mesh | null {
 
   // SVG assets use screen coordinates where Y grows downward. Rotate the
   // geometry around X instead of using a negative scale so triangle winding
-  // stays outward-facing in the exported STL.
+  // stays outward-facing in the export.
   extruded.geometry.rotateX(Math.PI);
   extruded.geometry.scale(scale, scale, 1);
   extruded.geometry.computeVertexNormals();
@@ -268,7 +282,7 @@ function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; text
   const unit = textExtent(cap, 1);
   if (wide) {
     // Full-size symbol, caption beside it
-    const size = Math.min(CAPTION_SIZE_WIDE, ICON_SIZE / unit.h, CAPTION_MAX_WIDTH_WIDE / unit.w);
+    const size = Math.min(CAPTION_HEIGHT_WIDE / unit.h, ICON_SIZE / unit.h, CAPTION_MAX_WIDTH_WIDE / unit.w);
     const x1 = iconBox.x2 + CAPTION_SIDE_GAP;
     const captionBox: Rect = { x1, y1: CONTENT_BOTTOM, x2: x1 + unit.w * size, y2: CONTENT_TOP };
     push(buildSvgMeshInBox(label.iconSvg, iconBox));
@@ -278,7 +292,7 @@ function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; text
 
   // Caption under the symbol; the column widens (up to a limit) so the
   // caption keeps a printable size, and the symbol shrinks to fit above it.
-  const size = Math.min(CAPTION_SIZE, CAPTION_MAX_COLUMN / unit.w);
+  const size = Math.min(CAPTION_HEIGHT / unit.h, CAPTION_MAX_COLUMN / unit.w);
   const colRight = CONTENT_LEFT + Math.max(ICON_SIZE, unit.w * size);
   const captionBox: Rect = { x1: CONTENT_LEFT, y1: CONTENT_BOTTOM, x2: colRight, y2: CONTENT_BOTTOM + unit.h * size };
   const symbolBox: Rect = { x1: CONTENT_LEFT, y1: captionBox.y2 + CAPTION_GAP, x2: colRight, y2: CONTENT_TOP };
@@ -315,19 +329,10 @@ function buildIconTextMeshes(text: string, box: Rect): Mesh[] {
 }
 
 function chooseTextSizeForBox(text: string, maxWidth: number, maxHeight: number): number {
-  // Start high enough that text can fill tall boxes (cap height is ~0.7× the
-  // font size); the loop shrinks until the text fits. 6 keeps the classic
-  // two-line size for the standard 4.25mm half-height boxes.
-  let size = Math.max(6, maxHeight * 1.4);
-  const minSize = 1.2;
-  while (size > minSize) {
-    const bounds = getTextBounds(text, size);
-    const width = bounds ? bounds.max.x - bounds.min.x : 0;
-    const height = bounds ? bounds.max.y - bounds.min.y : 0;
-    if (width <= maxWidth && height <= maxHeight) return size;
-    size -= 0.1;
-  }
-  return minSize;
+  // Text bounds scale linearly with font size, so measure once at size 1
+  const unit = textExtent(text, 1);
+  if (unit.w <= 0 || unit.h <= 0) return 1;
+  return Math.min(maxWidth / unit.w, maxHeight / unit.h);
 }
 
 function createTextLineMesh(
@@ -408,7 +413,8 @@ interface LabelScene {
 }
 
 async function buildLabelScene(label: LabelInput): Promise<LabelScene> {
-  await ensureInitialized();
+  const [, labelFont] = await Promise.all([ensureInitialized(), loadFont(label.font)]);
+  font = labelFont;
 
   if (!label.line1.trim() && !label.line2.trim()) {
     throw new Error("At least one text line is required.");
@@ -460,21 +466,6 @@ function collectPositions(meshes: Mesh[]): Float32Array {
     offset += c.length;
   }
   return out;
-}
-
-export async function generateLabelStl(label: LabelInput): Promise<ArrayBuffer> {
-  const { base, markings } = await buildLabelScene(label);
-  const root = new Group();
-  root.add(base);
-  for (const m of markings) root.add(m);
-  root.updateMatrixWorld(true);
-
-  const result = exporter.parse(root, { binary: true });
-  if (result instanceof DataView) {
-    return result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) as ArrayBuffer;
-  }
-  // Fallback: ASCII string result
-  return new TextEncoder().encode(result as unknown as string).buffer;
 }
 
 /** Base and marking geometry as two separate parts, ready for a 3MF. */

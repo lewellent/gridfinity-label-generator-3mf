@@ -62,14 +62,28 @@ const LINE2_IMAGES = [
 ];
 
 interface LabelFormProps {
-  format: "3mf" | "stl";
+  id: string;
+  font: string;
+  labelWidth: 1 | 2 | 3;
   onGenerate: (input: LabelInput) => Promise<void>;
-  onPreviewChange?: (label: LabelInput) => void;
-  isActive?: boolean;
-  onActivate?: () => void;
+  onPreviewChange: (label: LabelInput) => void;
 }
 
-export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onActivate }: LabelFormProps) {
+function SvgThumb({ svg, viewBox }: { svg: string; viewBox: string }) {
+  return (
+    <svg viewBox={viewBox} width="36" height="36" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <image
+        href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
+        x="0"
+        y="0"
+        width="793.70079"
+        height="1122.5197"
+      />
+    </svg>
+  );
+}
+
+export function LabelForm({ id, font, labelWidth, onGenerate, onPreviewChange }: LabelFormProps) {
   const [line1, setLine1] = useState("M3x10");
   const [line2, setLine2] = useState("Screw");
   const [line2Mode, setLine2Mode] = useState<"text" | "image">("text");
@@ -83,119 +97,84 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
     setSelectedClipart(id);
     setBitSize(null);
   }
-  const [labelWidth, setLabelWidth] = useState<1 | 2 | 3>(1);
-  const [loading, setLoading] = useState(false);
 
   function buildLabel(): LabelInput {
     const clip = CLIPARTS.find((c) => c.id === selectedClipart);
     const iconSvg = clip?.svg ?? "";
     const iconViewBox = clip?.viewBox;
     const iconCaption = iconSvg && bitSize ? bitSize : undefined;
+    const common = { iconSvg, iconViewBox, iconCaption, labelWidth, font };
     if (line2Mode === "image" && selectedLine2Image) {
       const img = LINE2_IMAGES.find((i) => i.id === selectedLine2Image)!;
-      const title = [line1].filter(Boolean).join(" ");
-      return { title, line1, line2: "", iconSvg, iconViewBox, iconCaption, line2Svg: img.svg, line2ViewBox: img.viewBox, labelWidth };
+      return { ...common, title: line1, line1, line2: "", line2Svg: img.svg, line2ViewBox: img.viewBox };
     }
     const title = [line1, line2].filter(Boolean).join(" ");
-    return { title, line1, line2, iconSvg, iconViewBox, iconCaption, labelWidth };
+    return { ...common, title, line1, line2 };
   }
 
-  // Emit preview on every change, and once on mount
   useEffect(() => {
-    if (!onPreviewChange) return;
     onPreviewChange(buildLabel());
-  }, [line1, line2, line2Mode, selectedLine2Image, selectedClipart, bitSize, labelWidth, onPreviewChange]);
-
-  const handleFocusEnter = (e: React.FocusEvent<HTMLFormElement>) => {
-    if (onPreviewChange && !e.currentTarget.contains(e.relatedTarget as Node)) {
-      onPreviewChange(buildLabel());
-    }
-  };
+  }, [line1, line2, line2Mode, selectedLine2Image, selectedClipart, bitSize, labelWidth, font, onPreviewChange]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setLoading(true);
-    try {
-      await onGenerate(buildLabel());
-    } finally {
-      setLoading(false);
-    }
+    await onGenerate(buildLabel());
   };
 
   return (
-    <form className={`panel${isActive ? " panel-active" : ""}`} onSubmit={handleSubmit} onFocus={handleFocusEnter} onPointerDown={() => onActivate?.()}>
-      <h2>Create Your Own Label</h2>
-      <label>
-        Line 1
-        <input value={line1} onChange={(e) => setLine1(e.target.value)} required />
-      </label>
-      <div className="line2-field">
-        <div className="line2-label-row">
-          <span>Line 2</span>
-          <div className="mode-toggle">
-            <button
-              type="button"
-              className={line2Mode === "text" ? "active" : ""}
-              onClick={() => setLine2Mode("text")}
-            >
-              Text
-            </button>
-            <button
-              type="button"
-              className={line2Mode === "image" ? "active" : ""}
-              onClick={() => setLine2Mode("image")}
-            >
-              Image
-            </button>
-          </div>
-        </div>
-        {line2Mode === "text" ? (
-          <input value={line2} onChange={(e) => setLine2(e.target.value)} />
-        ) : (
-          <div className="symbol-picker">
-            {LINE2_IMAGES.map((img) => (
-              <button
-                key={img.id}
-                type="button"
-                className={`symbol-item${selectedLine2Image === img.id ? " selected" : ""}`}
-                onClick={() =>
-                  setSelectedLine2Image((prev) => (prev === img.id ? null : img.id))
-                }
-                title={img.label}
-              >
-                <svg
-                  viewBox={img.viewBox}
-                  width="40"
-                  height="40"
-                  preserveAspectRatio="xMidYMid meet"
-                  style={{ filter: "invert(1)" }}
-                >
-                  <image
-                    href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(img.svg)}`}
-                    x="0"
-                    y="0"
-                    width="793.70079"
-                    height="1122.5197"
-                  />
-                </svg>
-                <span>{img.label}</span>
+    <form id={id} className="label-form" onSubmit={handleSubmit}>
+      <section className="card">
+        <h2>Text</h2>
+        <label className="field">
+          <span>First line</span>
+          <input value={line1} onChange={(e) => setLine1(e.target.value)} required />
+        </label>
+        <div className="field">
+          <div className="field-head">
+            <span>Second line</span>
+            <div className="seg seg-small" role="group" aria-label="Second line type">
+              <button type="button" aria-pressed={line2Mode === "text"} onClick={() => setLine2Mode("text")}>
+                Text
               </button>
-            ))}
+              <button type="button" aria-pressed={line2Mode === "image"} onClick={() => setLine2Mode("image")}>
+                Screw drawing
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-      <div className="symbol-section">
-        <span>Symbol</span>
-        <div className="symbol-picker">
+          {line2Mode === "text" ? (
+            <input value={line2} onChange={(e) => setLine2(e.target.value)} aria-label="Second line" />
+          ) : (
+            <div className="tiles">
+              {LINE2_IMAGES.map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  className="tile"
+                  aria-pressed={selectedLine2Image === img.id}
+                  onClick={() => setSelectedLine2Image((prev) => (prev === img.id ? null : img.id))}
+                >
+                  <SvgThumb svg={img.svg} viewBox={img.viewBox} />
+                  <span>{img.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Symbol</h2>
+        <div className="tiles">
           <button
             type="button"
-            className={`symbol-item${selectedClipart === null ? " selected" : ""}`}
+            className="tile"
+            aria-pressed={selectedClipart === null}
             onClick={() => chooseClipart(null)}
-            title="No symbol — text uses the full label width"
+            title="No symbol: the text uses the full label width"
           >
-            <svg viewBox="0 0 40 40" width="40" height="40">
-              <circle cx="20" cy="20" r="13" fill="none" stroke="#94a3b8" strokeWidth="3" />
-              <line x1="10.8" y1="29.2" x2="29.2" y2="10.8" stroke="#94a3b8" strokeWidth="3" />
+            <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+              <circle cx="20" cy="20" r="12" fill="none" stroke="currentColor" strokeWidth="3" />
+              <line x1="11.5" y1="28.5" x2="28.5" y2="11.5" stroke="currentColor" strokeWidth="3" />
             </svg>
             <span>None</span>
           </button>
@@ -203,73 +182,38 @@ export function LabelForm({ format, onGenerate, onPreviewChange, isActive, onAct
             <button
               key={c.id}
               type="button"
-              className={`symbol-item${selectedClipart === c.id ? " selected" : ""}`}
+              className="tile"
+              aria-pressed={selectedClipart === c.id}
               onClick={() => chooseClipart(selectedClipart === c.id ? null : c.id)}
-              title={c.label}
             >
-              <svg
-                viewBox={c.viewBox}
-                width="40"
-                height="40"
-                preserveAspectRatio="xMidYMid meet"
-                style={{ filter: "invert(1)" }}
-              >
-                <image
-                  href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(c.svg)}`}
-                  x="0"
-                  y="0"
-                  width="793.70079"
-                  height="1122.5197"
-                />
-              </svg>
+              <SvgThumb svg={c.svg} viewBox={c.viewBox} />
               <span>{c.label}</span>
             </button>
           ))}
         </div>
-      </div>
-      {bitOptions.length > 0 && (
-        <div className="bit-size-section">
-          <span>Bit size under symbol</span>
-          <div className="bit-size-options">
-            <button
-              type="button"
-              className={`bit-chip${bitSize === null ? " selected" : ""}`}
-              onClick={() => setBitSize(null)}
-            >
-              None
-            </button>
-            {bitOptions.map((size) => (
-              <button
-                key={size}
-                type="button"
-                className={`bit-chip${bitSize === size ? " selected" : ""}`}
-                onClick={() => setBitSize(bitSize === size ? null : size)}
-              >
-                {size}
+        {bitOptions.length > 0 && (
+          <div className="bits">
+            <h3>Bit size</h3>
+            <p className="hint">Printed under the symbol on 1-unit labels, beside it on wider ones.</p>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={bitSize === null} onClick={() => setBitSize(null)}>
+                None
               </button>
-            ))}
+              {bitOptions.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className="chip"
+                  aria-pressed={bitSize === size}
+                  onClick={() => setBitSize(bitSize === size ? null : size)}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-      <div className="width-selector">
-        <span>Label Width</span>
-        <div className="mode-toggle">
-          {([1, 2, 3] as const).map((w) => (
-            <button
-              key={w}
-              type="button"
-              className={labelWidth === w ? "active" : ""}
-              onClick={() => setLabelWidth(w)}
-              title={`${w}×  (${(37.8 + (w - 1) * 42).toFixed(1)} mm)`}
-            >
-              {w}×
-            </button>
-          ))}
-        </div>
-      </div>
-      <button type="submit" disabled={loading}>
-        {loading ? "Generating..." : `Download ${format.toUpperCase()}`}
-      </button>
+        )}
+      </section>
     </form>
   );
 }
