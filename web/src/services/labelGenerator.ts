@@ -13,6 +13,7 @@ import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { FontLoader, type Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TTFLoader } from "three/examples/jsm/loaders/TTFLoader.js";
 import { DEFAULT_FONT, LABEL_FONTS } from "../data/fonts";
+import { PRINT_SETTINGS } from "../data/printSettings";
 import type { LabelInput } from "../types/label";
 import type { ThreeMfObject } from "./threemf";
 
@@ -477,7 +478,7 @@ export async function generateLabelParts(label: LabelInput): Promise<ThreeMfObje
   if (markings.length) {
     parts.push({ name: "Text & Symbols", positions: collectPositions(markings), filament: 2 });
   }
-  return { name: label.title || "Label", parts };
+  return { name: label.title || "Label", parts, settings: PRINT_SETTINGS };
 }
 
 export interface LabelPreviewData {

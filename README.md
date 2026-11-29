@@ -6,6 +6,7 @@ Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen
 - Six label fonts: Helvetiker, plus Inter, Atkinson Hyperlegible, Oswald, Fredoka and JetBrains Mono (SIL Open Font License, via Fontsource; license texts in `web/public/fonts`).
 - Drive symbols (Phillips, Torx, Hex, Robertson, Slot) can print a standard bit size with the symbol (PH2, T-20, H4, SQ2, SL5.5…): under it on 1-unit labels, beside it on 2- and 3-unit labels.
 - The preview is drawn from the generated geometry, so it matches the exported file.
+- Each label carries object-level print settings (0.2 mm layers, Arachne walls, no brim); presets are untouched.
 - Label / text colors drive the preview. Slicers take the actual colors from your filament slots, so load the text color into slot 2.
 - Removed from the original: STL export, the CNC Kitchen store label catalog, and the store header.
 

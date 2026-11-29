@@ -92,7 +92,8 @@ export function App() {
           <a href="https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame" target="_blank" rel="noopener noreferrer">
             Gridfinity bin with printable label by Pred
           </a>
-          . For the cleanest text, print at 0.2 mm layers with the Arachne wall generator.
+          . The 3MF sets 0.2 mm layers, Arachne walls and no brim on the label itself; your printer, filament and
+          process presets stay as they are.
         </p>
         <p>
           Based on CNC Kitchen's{" "}

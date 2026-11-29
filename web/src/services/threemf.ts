@@ -26,6 +26,11 @@ export interface ThreeMfPart {
 export interface ThreeMfObject {
   name: string;
   parts: ThreeMfPart[];
+  /**
+   * Per-object print setting overrides (Bambu Studio / OrcaSlicer keys).
+   * They apply to this object only and leave the user's presets alone.
+   */
+  settings?: Record<string, string>;
 }
 
 export interface ThreeMfOptions {
@@ -233,6 +238,9 @@ export function build3mf(objects: ThreeMfObject[], options: ThreeMfOptions = {})
       `  <object id="${assemblyId}">\n` +
         `    <metadata key="name" value="${xmlEscape(p.obj.name)}"/>\n` +
         `    <metadata key="extruder" value="${p.obj.parts[0]?.filament ?? 1}"/>\n` +
+        Object.entries(p.obj.settings ?? {})
+          .map(([k, v]) => `    <metadata key="${xmlEscape(k)}" value="${xmlEscape(v)}"/>\n`)
+          .join("") +
         `    <metadata face_count="${faceTotal}"/>\n` +
         partSettings +
         `  </object>\n`
