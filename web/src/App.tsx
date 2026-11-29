@@ -221,7 +221,7 @@ export function App() {
         <footer className="footer">
           <p>
             The 3MF sets 0.2 mm layers, Arachne walls and no brim on the label
-            itself; your printer, filament and process presets stay as they are.
+            itself.
           </p>
           <p>
             Based on CNC Kitchen's{" "}

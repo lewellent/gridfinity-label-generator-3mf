@@ -1,4 +1,4 @@
-const SWATCHES = ["#FFFFFF", "#1E1E1E", "#F2C200", "#E03C31", "#1F6FD1", "#2E9E4F", "#F47B20", "#8A8D91"];
+const SWATCHES = ["#FFFFFF", "#1E1E1E", "#F2C200", "#E03C31", "#1F6FD1", "#2E9E4F", "#F47B20", "#7A4A2A", "#8A8D91"];
 
 export interface LabelColors {
   baseColor: string;
