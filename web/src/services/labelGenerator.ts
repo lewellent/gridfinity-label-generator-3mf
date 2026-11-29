@@ -28,6 +28,8 @@ const TRACKING = 0.95;
 // Content area in label coordinates (mm). A 1-unit label's markings span
 // x 2.0..34.5; wider labels extend the right edge by 42 mm per extra unit.
 const CONTENT_LEFT = 2.0;
+// 2- and 3-unit labels get three times the left margin
+const CONTENT_LEFT_WIDE = CONTENT_LEFT * 3;
 const CONTENT_RIGHT_1U = 34.5;
 const CONTENT_BOTTOM = 0.5;
 const CONTENT_TOP = 10;
@@ -259,10 +261,11 @@ function textInBox(text: string, size: number, box: Rect): Mesh | null {
  * label. Returns the meshes and the x where the text lines may start.
  */
 function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; textLeft: number } {
+  const left = wide ? CONTENT_LEFT_WIDE : CONTENT_LEFT;
   const iconBox: Rect = {
-    x1: CONTENT_LEFT,
+    x1: left,
     y1: CONTENT_BOTTOM,
-    x2: CONTENT_LEFT + ICON_SIZE,
+    x2: left + ICON_SIZE,
     y2: CONTENT_TOP,
   };
   const meshes: Mesh[] = [];
@@ -272,7 +275,7 @@ function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; text
     meshes.push(...buildIconTextMeshes(label.iconText, iconBox));
     return { meshes, textLeft: iconBox.x2 };
   }
-  if (!label.iconSvg) return { meshes, textLeft: CONTENT_LEFT };
+  if (!label.iconSvg) return { meshes, textLeft: left };
 
   const cap = label.iconCaption?.trim();
   if (!cap) {
@@ -294,9 +297,9 @@ function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; text
   // Caption under the symbol; the column widens (up to a limit) so the
   // caption keeps a printable size, and the symbol shrinks to fit above it.
   const size = Math.min(CAPTION_HEIGHT / unit.h, CAPTION_MAX_COLUMN / unit.w);
-  const colRight = CONTENT_LEFT + Math.max(ICON_SIZE, unit.w * size);
-  const captionBox: Rect = { x1: CONTENT_LEFT, y1: CONTENT_BOTTOM, x2: colRight, y2: CONTENT_BOTTOM + unit.h * size };
-  const symbolBox: Rect = { x1: CONTENT_LEFT, y1: captionBox.y2 + CAPTION_GAP, x2: colRight, y2: CONTENT_TOP };
+  const colRight = left + Math.max(ICON_SIZE, unit.w * size);
+  const captionBox: Rect = { x1: left, y1: CONTENT_BOTTOM, x2: colRight, y2: CONTENT_BOTTOM + unit.h * size };
+  const symbolBox: Rect = { x1: left, y1: captionBox.y2 + CAPTION_GAP, x2: colRight, y2: CONTENT_TOP };
   push(buildSvgMeshInBox(label.iconSvg, symbolBox));
   push(textInBox(cap, size, captionBox));
   return { meshes, textLeft: colRight + (colRight > iconBox.x2 ? 0.5 : 0) };
