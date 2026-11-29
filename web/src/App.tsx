@@ -136,10 +136,18 @@ export function App() {
     <div className="shell">
       <div className="page">
         <header className="masthead">
-          <h1>Bin Label Maker</h1>
+          <h1>Gridfinity Label Studio</h1>
           <p>
-            Two-color labels for Gridfinity bins, downloaded as a 3MF that's
-            ready to slice.
+            Design two-color labels for{" "}
+            <a
+              href="https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Pred's Gridfinity bins with printable labels
+            </a>
+            . Add a symbol, bit size and font, collect a batch, and download one
+            3MF that's ready to slice.
           </p>
         </header>
 
@@ -212,15 +220,7 @@ export function App() {
 
         <footer className="footer">
           <p>
-            Fits the{" "}
-            <a
-              href="https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Gridfinity bin with printable label by Pred
-            </a>
-            . The 3MF sets 0.2 mm layers, Arachne walls and no brim on the label
+            The 3MF sets 0.2 mm layers, Arachne walls and no brim on the label
             itself; your printer, filament and process presets stay as they are.
           </p>
           <p>

@@ -1,5 +1,5 @@
 /*
- * Bin Label Maker
+ * Gridfinity Label Studio
  * Cobalt "build plate" page with a Gridfinity-pitch grid, white cards with
  * hard ink shadows like printed parts, sunny yellow for whatever is selected.
  */
@@ -830,4 +830,8 @@ a {
   .cart-item-new {
     animation: none;
   }
+}
+
+.masthead a {
+  color: var(--paper);
 }

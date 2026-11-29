@@ -1,4 +1,4 @@
-# Bin Label Maker
+# Gridfinity Label Studio
 
 Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen/gridfinityLabelGenerator) (MIT), reworked around **two-color 3MF export**:
 
