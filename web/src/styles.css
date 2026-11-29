@@ -526,15 +526,67 @@ a {
 
 .cart-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding: 18px 20px 14px;
-  border: 0;
+  padding: 16px 16px 14px 20px;
   border-bottom: 3px solid var(--ink);
   background: var(--sun);
-  text-align: left;
-  cursor: default;
+}
+
+.cart-count {
+  margin-left: auto;
+}
+
+/* Close button and the top-right icon only appear on narrow screens */
+.cart-close {
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.cart-fab {
+  display: none;
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: var(--shadow-control);
+}
+
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.cart-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(21, 23, 61, 0.45);
 }
 
 .cart-title {
@@ -723,53 +775,46 @@ a {
 @media (max-width: 1100px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    padding-bottom: 72px;
   }
 
-  /* Bottom sheet: the yellow header is always visible and toggles the list */
+  /* Keep the title clear of the cart icon */
+  .masthead {
+    padding-right: 60px;
+  }
+
+  /* Drawer: an icon in the top right opens the cart from the right edge */
   .cart {
     position: fixed;
-    top: auto;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    z-index: 10;
-    max-width: 560px;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(380px, 92vw);
+    /* Fixed children of the grid still honour align-self: start; stretch instead */
+    align-self: stretch;
     max-height: none;
-    margin: 0 auto;
+    margin: 0;
+    border-width: 0 0 0 3px;
+    border-radius: 0;
+    box-shadow: none;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 220ms ease-out, visibility 0s linear 220ms;
   }
 
-  .cart-head {
-    cursor: pointer;
-    border-bottom-width: 0;
+  .cart-open {
+    transform: none;
+    visibility: visible;
+    box-shadow: -6px 0 0 var(--ink);
+    transition: transform 220ms ease-out;
   }
 
-  .cart-head::after {
-    content: "";
-    align-self: center;
-    width: 10px;
-    height: 10px;
-    margin-left: auto;
-    border-right: 3px solid var(--ink);
-    border-bottom: 3px solid var(--ink);
-    transform: rotate(-135deg) translate(-2px, -2px);
+  .cart-close {
+    display: grid;
   }
 
-  .cart-open .cart-head {
-    border-bottom-width: 3px;
-  }
-
-  .cart-open .cart-head::after {
-    transform: rotate(45deg) translate(-2px, -2px);
-  }
-
-  .cart:not(.cart-open) .cart-body,
-  .cart:not(.cart-open) .cart-foot {
-    display: none;
-  }
-
-  .cart-open .cart-body {
-    max-height: 55vh;
+  .cart-fab {
+    display: grid;
   }
 }
 
@@ -781,7 +826,7 @@ a {
 
 @media (max-width: 560px) {
   .shell {
-    padding: 0 16px 72px;
+    padding: 0 16px;
   }
 
   .page {
@@ -829,6 +874,11 @@ a {
 
   .cart-item-new {
     animation: none;
+  }
+
+  .cart,
+  .cart-open {
+    transition: none;
   }
 }
 
