@@ -26,8 +26,8 @@ const EMBOSS_HEIGHT = 0.4;
 const TRACKING = 0.95;
 
 // Content area in label coordinates (mm). A 1-unit label's markings span
-// x 1.5..34.5; wider labels extend the right edge by 42 mm per extra unit.
-const CONTENT_LEFT = 1.5;
+// x 2.0..34.5; wider labels extend the right edge by 42 mm per extra unit.
+const CONTENT_LEFT = 2.0;
 const CONTENT_RIGHT_1U = 34.5;
 const CONTENT_BOTTOM = 0.5;
 const CONTENT_TOP = 10;
