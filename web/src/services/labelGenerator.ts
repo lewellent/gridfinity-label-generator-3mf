@@ -15,7 +15,6 @@ import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { FontLoader, type Font } from "three/examples/jsm/loaders/FontLoader.js";
 import type { LabelInput } from "../types/label";
 import type { ThreeMfObject } from "./threemf";
-import { CAPTION_GAP, CAPTION_HEIGHT } from "../data/bitSizes";
 
 const EMBOSS_HEIGHT = 0.4;
 
@@ -25,14 +24,26 @@ const EMBOSS_HEIGHT = 0.4;
 // font size, making strokes proportionally thicker — important for sliceability.
 const TRACKING = 0.95;
 
-const SVG_BOX = { x1: 1.5, y1: 0.5, x2: 11, y2: 10 };
-const TEXT_TOP_BOX = { x1: 11, y1: 5.75, x2: 34.5, y2: 10 };
-const TEXT_BOTTOM_BOX = { x1: 11, y1: 0.5, x2: 34.5, y2: 4.75 };
-const TEXT_TOP_BOX_NO_ICON = { x1: 1.5, y1: 5.75, x2: 34.5, y2: 10 };
-const TEXT_BOTTOM_BOX_NO_ICON = { x1: 1.5, y1: 0.5, x2: 34.5, y2: 4.75 };
-// When only one text line is used it may span the label's full height
-const TEXT_SINGLE_BOX = { x1: 11, y1: 0.5, x2: 34.5, y2: 10 };
-const TEXT_SINGLE_BOX_NO_ICON = { x1: 1.5, y1: 0.5, x2: 34.5, y2: 10 };
+// Content area in label coordinates (mm). A 1-unit label's markings span
+// x 1.5..34.5; wider labels extend the right edge by 42 mm per extra unit.
+const CONTENT_LEFT = 1.5;
+const CONTENT_RIGHT_1U = 34.5;
+const CONTENT_BOTTOM = 0.5;
+const CONTENT_TOP = 10;
+const ICON_SIZE = 9.5;
+// Vertical gap between text line 1 and line 2
+const LINE_GAP = 0.6;
+
+// Bit size caption. Helvetiker Bold strokes are ~0.2x the font size, so these
+// sizes keep strokes at or above ~0.6 mm for a 0.4 mm nozzle.
+// 1-unit labels: caption under the symbol; the icon column widens to fit it.
+const CAPTION_SIZE = 3.4;
+const CAPTION_MAX_COLUMN = 12.5;
+const CAPTION_GAP = 0.6;
+// 2- and 3-unit labels: caption beside the symbol, full-size symbol.
+const CAPTION_SIZE_WIDE = 5.5;
+const CAPTION_MAX_WIDTH_WIDE = 20;
+const CAPTION_SIDE_GAP = 1.2;
 
 type Rect = { x1: number; y1: number; x2: number; y2: number };
 
@@ -48,9 +59,6 @@ let topZ: number;
 let CONTENT_ORIGIN_X: number;
 let CONTENT_ORIGIN_Y: number;
 let font: Font;
-
-// Per-call offset: shifts content right to centre it on wider labels
-let contentXOffset = 0;
 
 function ensureInitialized(): Promise<void> {
   if (_init) return _init;
@@ -156,9 +164,9 @@ function getBoxSize(box: Rect): { width: number; height: number } {
 
 function toWorldBox(box: Rect): Rect {
   return {
-    x1: CONTENT_ORIGIN_X + contentXOffset + box.x1,
+    x1: CONTENT_ORIGIN_X + box.x1,
     y1: CONTENT_ORIGIN_Y + box.y1,
-    x2: CONTENT_ORIGIN_X + contentXOffset + box.x2,
+    x2: CONTENT_ORIGIN_X + box.x2,
     y2: CONTENT_ORIGIN_Y + box.y2,
   };
 }
@@ -219,28 +227,68 @@ function buildSvgMeshInBox(svgString: string, box: Rect): Mesh | null {
   return extruded;
 }
 
-function buildIconMesh(iconSvg: string, caption?: string): Mesh[] {
-  const cap = caption?.trim();
-  if (!cap) {
-    const mesh = buildSvgMeshInBox(iconSvg, SVG_BOX);
-    return mesh ? [mesh] : [];
-  }
-  // Caption along the bottom of the icon box, symbol shrunk into the space above
-  const captionBox: Rect = { ...SVG_BOX, y2: SVG_BOX.y1 + CAPTION_HEIGHT };
-  const symbolBox: Rect = { ...SVG_BOX, y1: captionBox.y2 + CAPTION_GAP };
-  const meshes: Mesh[] = [];
-  const symbol = buildSvgMeshInBox(iconSvg, symbolBox);
-  if (symbol) meshes.push(symbol);
-  const world = toWorldBox(captionBox);
-  const size = getBoxSize(world);
-  const fontSize = chooseTextSizeForBox(cap, size.width, size.height);
-  const text = createTextLineMesh(cap, fontSize, world.x1, world.y1, size.width, size.height);
-  if (text) meshes.push(text);
-  return meshes;
+function textExtent(text: string, size: number): { w: number; h: number } {
+  const b = getTextBounds(text, size);
+  return b ? { w: b.max.x - b.min.x, h: b.max.y - b.min.y } : { w: 0, h: 0 };
 }
 
-function buildIconTextMeshes(text: string): Mesh[] {
-  const target = toWorldBox(SVG_BOX);
+/** Text mesh at a fixed font size, centred in `box` (label coordinates). */
+function textInBox(text: string, size: number, box: Rect): Mesh | null {
+  const world = toWorldBox(box);
+  const { width, height } = getBoxSize(world);
+  return createTextLineMesh(text, size, world.x1, world.y1, width, height);
+}
+
+/**
+ * Symbol (plus optional bit size caption) or icon text at the left of the
+ * label. Returns the meshes and the x where the text lines may start.
+ */
+function buildIconArea(label: LabelInput, wide: boolean): { meshes: Mesh[]; textLeft: number } {
+  const iconBox: Rect = {
+    x1: CONTENT_LEFT,
+    y1: CONTENT_BOTTOM,
+    x2: CONTENT_LEFT + ICON_SIZE,
+    y2: CONTENT_TOP,
+  };
+  const meshes: Mesh[] = [];
+  const push = (m: Mesh | null) => m && meshes.push(m);
+
+  if (label.iconText) {
+    meshes.push(...buildIconTextMeshes(label.iconText, iconBox));
+    return { meshes, textLeft: iconBox.x2 };
+  }
+  if (!label.iconSvg) return { meshes, textLeft: CONTENT_LEFT };
+
+  const cap = label.iconCaption?.trim();
+  if (!cap) {
+    push(buildSvgMeshInBox(label.iconSvg, iconBox));
+    return { meshes, textLeft: iconBox.x2 };
+  }
+
+  const unit = textExtent(cap, 1);
+  if (wide) {
+    // Full-size symbol, caption beside it
+    const size = Math.min(CAPTION_SIZE_WIDE, ICON_SIZE / unit.h, CAPTION_MAX_WIDTH_WIDE / unit.w);
+    const x1 = iconBox.x2 + CAPTION_SIDE_GAP;
+    const captionBox: Rect = { x1, y1: CONTENT_BOTTOM, x2: x1 + unit.w * size, y2: CONTENT_TOP };
+    push(buildSvgMeshInBox(label.iconSvg, iconBox));
+    push(textInBox(cap, size, captionBox));
+    return { meshes, textLeft: captionBox.x2 + CAPTION_SIDE_GAP };
+  }
+
+  // Caption under the symbol; the column widens (up to a limit) so the
+  // caption keeps a printable size, and the symbol shrinks to fit above it.
+  const size = Math.min(CAPTION_SIZE, CAPTION_MAX_COLUMN / unit.w);
+  const colRight = CONTENT_LEFT + Math.max(ICON_SIZE, unit.w * size);
+  const captionBox: Rect = { x1: CONTENT_LEFT, y1: CONTENT_BOTTOM, x2: colRight, y2: CONTENT_BOTTOM + unit.h * size };
+  const symbolBox: Rect = { x1: CONTENT_LEFT, y1: captionBox.y2 + CAPTION_GAP, x2: colRight, y2: CONTENT_TOP };
+  push(buildSvgMeshInBox(label.iconSvg, symbolBox));
+  push(textInBox(cap, size, captionBox));
+  return { meshes, textLeft: colRight + (colRight > iconBox.x2 ? 0.5 : 0) };
+}
+
+function buildIconTextMeshes(text: string, box: Rect): Mesh[] {
+  const target = toWorldBox(box);
   const targetSize = getBoxSize(target);
 
   // Split e.g. "TX10" → ["TX", "10"] so each part fills its own half and renders larger
@@ -321,18 +369,15 @@ function createTextLineMesh(
   return mesh;
 }
 
-function buildTextMeshes(label: LabelInput): Mesh[] {
-  const hasIcon = !!label.iconText || !!label.iconSvg;
+function buildTextMeshes(label: LabelInput, textLeft: number, right: number): Mesh[] {
   const hasLine1 = !!label.line1.trim();
   const hasLine2 = !!label.line2Svg || !!label.line2.trim();
 
+  const mid = (CONTENT_BOTTOM + CONTENT_TOP) / 2;
+  const fullRect: Rect = { x1: textLeft, y1: CONTENT_BOTTOM, x2: right, y2: CONTENT_TOP };
   // The only present line gets the label's full height
-  const topRect = !hasLine2
-    ? (hasIcon ? TEXT_SINGLE_BOX : TEXT_SINGLE_BOX_NO_ICON)
-    : (hasIcon ? TEXT_TOP_BOX : TEXT_TOP_BOX_NO_ICON);
-  const bottomRect = !hasLine1
-    ? (hasIcon ? TEXT_SINGLE_BOX : TEXT_SINGLE_BOX_NO_ICON)
-    : (hasIcon ? TEXT_BOTTOM_BOX : TEXT_BOTTOM_BOX_NO_ICON);
+  const topRect: Rect = hasLine2 ? { ...fullRect, y1: mid + LINE_GAP / 2 } : fullRect;
+  const bottomRect: Rect = hasLine1 ? { ...fullRect, y2: mid - LINE_GAP / 2 } : fullRect;
 
   const topBox = toWorldBox(topRect);
   const bottomBox = toWorldBox(bottomRect);
@@ -371,19 +416,15 @@ async function buildLabelScene(label: LabelInput): Promise<LabelScene> {
 
   const width = label.labelWidth ?? 1;
   const extraWidth = (width - 1) * 42;
-  // Centre the marking on the expanded label
-  contentXOffset = extraWidth / 2;
 
   const baseMesh = cloneBaseMesh();
   if (extraWidth > 0) widenGeometry(baseMesh.geometry, extraWidth);
 
-  const markings: Mesh[] = [];
-  if (label.iconText) {
-    markings.push(...buildIconTextMeshes(label.iconText));
-  } else {
-    markings.push(...buildIconMesh(label.iconSvg, label.iconCaption));
-  }
-  markings.push(...buildTextMeshes(label));
+  const icon = buildIconArea(label, width > 1);
+  const markings: Mesh[] = [
+    ...icon.meshes,
+    ...buildTextMeshes(label, icon.textLeft, CONTENT_RIGHT_1U + extraWidth),
+  ];
 
   baseMesh.updateMatrixWorld(true);
   for (const m of markings) m.updateMatrixWorld(true);
@@ -446,4 +487,49 @@ export async function generateLabelParts(label: LabelInput): Promise<ThreeMfObje
     parts.push({ name: "Text & Symbols", positions: collectPositions(markings), filament: 2 });
   }
   return { name: label.title || "Label", parts };
+}
+
+export interface LabelPreviewData {
+  /** SVG viewBox covering the label, in mm. */
+  viewBox: string;
+  /** Recessed label floor, as SVG path data. */
+  floor: string;
+  /** Raised rim and snap features. */
+  rim: string;
+  /** Text and symbols, exactly as they will print. */
+  marks: string;
+}
+
+/**
+ * Top-down view of the generated geometry: the upward-facing triangles of each
+ * part, projected to 2D. Because it comes from the same meshes as the export,
+ * sizes and positions match the printed label.
+ */
+export async function generateLabelPreview(label: LabelInput): Promise<LabelPreviewData> {
+  const { base, markings } = await buildLabelScene(label);
+  const basePos = collectPositions([base]);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < basePos.length; i += 3) {
+    minX = Math.min(minX, basePos[i]); maxX = Math.max(maxX, basePos[i]);
+    minY = Math.min(minY, basePos[i + 1]); maxY = Math.max(maxY, basePos[i + 1]);
+    minZ = Math.min(minZ, basePos[i + 2]); maxZ = Math.max(maxZ, basePos[i + 2]);
+  }
+  const zSplit = (minZ + maxZ) / 2 + (maxZ - minZ) / 4;
+  const f = (v: number) => (Math.round(v * 100) / 100).toString();
+
+  function paths(arr: Float32Array, pick: (zAvg: number) => number): string[] {
+    const out: string[] = ["", ""];
+    for (let i = 0; i < arr.length; i += 9) {
+      const ax = arr[i], ay = arr[i + 1], bx = arr[i + 3], by = arr[i + 4], cx = arr[i + 6], cy = arr[i + 7];
+      const nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      if (nz <= 1e-9) continue; // keep upward-facing triangles only
+      const k = pick((arr[i + 2] + arr[i + 5] + arr[i + 8]) / 3);
+      out[k] += `M${f(ax)} ${f(maxY - ay)}L${f(bx)} ${f(maxY - by)}L${f(cx)} ${f(maxY - cy)}Z`;
+    }
+    return out;
+  }
+
+  const [floor, rim] = paths(basePos, (z) => (z > zSplit ? 1 : 0));
+  const [marks] = paths(collectPositions(markings), () => 0);
+  return { viewBox: `${f(minX)} 0 ${f(maxX - minX)} ${f(maxY - minY)}`, floor, rim, marks };
 }

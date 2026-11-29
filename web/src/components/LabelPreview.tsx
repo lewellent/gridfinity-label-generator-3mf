@@ -1,42 +1,6 @@
+import { useEffect, useState } from "react";
 import type { LabelInput } from "../types/label";
-import { CAPTION_GAP, CAPTION_HEIGHT } from "../data/bitSizes";
-
-// Label DXF paths extracted from label.svg (Inkscape DXF export, 96 dpi).
-// LABEL_TRANSFORM maps local px → overlay mm (0..37.8 × 0..11.5):
-//   scale(0.264583) translate(137.19, -1120.59)
-// Local extents: x -137.19..5.67 (37.8mm), y 1120.59..1164.06 (11.5mm)
-const LABEL_TRANSFORM = "scale(0.264583) translate(137.19, -1120.59)";
-
-// The screw SVG (screw_lowHead.svg) has an A4-sized viewBox (793×1122).
-// The actual screw path occupies approx x:34.72..110.31, y:19.17..34.29 (75.6×15.1px ≈ 5:1 AR).
-// This viewBox crops to that area with a small margin, matching LINE2_BOX AR (~5:1).
-const SCREW_SVG_VIEWBOX = "32.4 18.7 80.2 16";
-
-// Full label coordinate space (0..37.8 × 0..11.5 mm), derived from STL bounding box.
-// SVG Y increases downward; 3D Y increases upward — boxes are pre-flipped.
-const LABEL_W = 37.8;
-const LABEL_H = 11.5;
-
-const ICON_BOX  = { x: 3.0,  y: 1.0,  w: 9.5,  h: 9.5  };
-const LINE1_BOX = { x: 13.5, y: 1.0,  w: 21.3, h: 4.25 }; // top half
-const LINE2_BOX = { x: 13.5, y: 6.25, w: 21.3, h: 4.25 }; // bottom half
-const FULL_LINE1_BOX = { x: 3.0, y: 1.0, w: 31.8, h: 4.25 };
-const FULL_LINE2_BOX = { x: 3.0, y: 6.25, w: 31.8, h: 4.25 };
-// When only one text line is used it may span the label's full height
-const SINGLE_LINE_BOX      = { x: 13.5, y: 1.0, w: 21.3, h: 9.5 };
-const FULL_SINGLE_LINE_BOX = { x: 3.0,  y: 1.0, w: 31.8, h: 9.5 };
-
-// Outer viewBox adds 1mm margin on all sides so the label outline stroke isn't clipped
-const VB_MARGIN = 1;
-const VB = `${-VB_MARGIN} ${-VB_MARGIN} ${LABEL_W + VB_MARGIN * 2} ${LABEL_H + VB_MARGIN * 2}`;
-
-const FONT = "Arial, 'Helvetica Neue', Helvetica, sans-serif";
-const ICON_GAP = 0.4; // mm between TX and number halves — keeps them visually tight
-
-function fittingFontSize(text: string, maxW: number, maxH: number): number {
-  const len = text.length || 1;
-  return Math.min((maxW * 1.7) / len, maxH);
-}
+import { generateLabelPreview, type LabelPreviewData } from "../services/labelGenerator";
 
 interface LabelPreviewProps {
   label: LabelInput | null;
@@ -44,265 +8,60 @@ interface LabelPreviewProps {
   markColor?: string;
 }
 
-/** feColorMatrix that paints every opaque pixel in `hex`. */
-function tintMatrix(hex: string): string {
+/** Mix `hex` toward white (dark colors) or black (light colors) by `amount`. */
+function shade(hex: string, amount: number): string {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  const [r, g, b] = m ? [1, 2, 3].map((i) => (parseInt(m[i], 16) / 255).toFixed(3)) : ["1", "1", "1"];
-  return `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`;
+  if (!m) return hex;
+  const rgb = [1, 2, 3].map((i) => parseInt(m[i], 16));
+  const light = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 140;
+  const target = light ? 0 : 255;
+  return `rgb(${rgb.map((c) => Math.round(c + (target - c) * amount)).join(",")})`;
 }
 
+/**
+ * Top-down render of the actual generated geometry, so text sizes and
+ * positions match the exported file.
+ */
 export function LabelPreview({ label, baseColor = "#1E1E1E", markColor = "#FFFFFF" }: LabelPreviewProps) {
-  const tint = tintMatrix(markColor);
-  function renderLabelShape() {
-    // Paths from label.svg, scaled to overlay mm via:  scale(0.264583) translate(137.19, -1120.59)
-    return (
-      <g transform={LABEL_TRANSFORM} strokeLinecap="round" strokeLinejoin="round">
-        {/* Outer body (main rectangle + side tabs) */}
-        <path
-          d="M 5.669669,1131.5528 H 1.889764 v -7.5591 a 3.401575,3.401575 0 0 0 -3.401575,-3.4016 H -130.01575 a 3.401575,3.401575 0 0 0 -3.40157,3.4016 v 7.5591 h -3.77991 v 21.5433 h 3.77991 v 7.559 a 3.401575,3.401575 0 0 0 3.40157,3.4016 H -1.511811 a 3.401575,3.401575 0 0 0 3.401575,-3.4016 v -7.559 h 3.779905 z"
-          fill={baseColor}
-          stroke="#475569"
-          strokeWidth="1.89"
-        />
-        {/* Inner printed area */}
-        <path
-          d="m -130.01575,1122.4819 a 1.511811,1.511811 0 0 0 -1.51181,1.5118 v 10.7128 a 3.779528,3.779528 0 0 0 2.09974,3.3858 4.724409,4.724409 0 0 1 0,8.4643 3.779528,3.779528 0 0 0 -2.09974,3.3857 v 10.7128 a 1.511811,1.511811 0 0 0 1.51181,1.5118 H -1.511811 A 1.511811,1.511811 0 0 0 0,1160.6551 v -10.7128 a 3.779528,3.779528 0 0 0 -2.099738,-3.3857 4.724409,4.724409 0 0 1 0,-8.4643 A 3.779528,3.779528 0 0 0 0,1134.7065 v -10.7128 a 1.511811,1.511811 0 0 0 -1.511811,-1.5118 z"
-          fill={baseColor}
-          stroke="none"
-        />
-        {/* Left mounting pin */}
-        <path
-          d="m -128.69291,1142.3244 a 2.834646,2.834646 0 0 0 -5.66929,0 2.834646,2.834646 0 0 0 5.66929,0 z"
-          fill="none"
-          stroke="#475569"
-          strokeWidth="1.89"
-        />
-        {/* Right mounting pin */}
-        <path
-          d="m 2.834646,1142.3244 a 2.834646,2.834646 0 0 0 -5.669292,0 2.834646,2.834646 0 0 0 5.669292,0 z"
-          fill="none"
-          stroke="#475569"
-          strokeWidth="1.89"
-        />
-      </g>
-    );
-  }
+  const [data, setData] = useState<LabelPreviewData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  function renderSymbol(svg: string, viewBox: string | undefined, box: typeof ICON_BOX) {
-    const encoded = encodeURIComponent(svg);
-    if (viewBox) {
-      return (
-        <svg
-          key="symbol"
-          x={box.x}
-          y={box.y}
-          width={box.w}
-          height={box.h}
-          viewBox={viewBox}
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <defs>
-            <filter id="icon-to-white">
-              <feColorMatrix type="matrix" values={tint} />
-            </filter>
-          </defs>
-          <image
-            href={`data:image/svg+xml;charset=utf-8,${encoded}`}
-            x="0"
-            y="0"
-            width="793.70079"
-            height="1122.5197"
-            filter="url(#icon-to-white)"
-          />
-        </svg>
-      );
+  useEffect(() => {
+    if (!label) {
+      setData(null);
+      return;
     }
-    return (
-      <image
-        key="symbol"
-        href={`data:image/svg+xml;charset=utf-8,${encoded}`}
-        x={box.x}
-        y={box.y}
-        width={box.w}
-        height={box.h}
-        preserveAspectRatio="xMidYMid meet"
-        filter="url(#lp-to-white)"
-      />
-    );
-  }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      generateLabelPreview(label)
+        .then((d) => {
+          if (cancelled) return;
+          setData(d);
+          setError(null);
+        })
+        .catch((e: unknown) => {
+          if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        });
+    }, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [label]);
 
-  function renderIcon() {
-    if (!label) return null;
+  if (error) return <p className="preview-error">{error}</p>;
+  if (!data) return <div className="preview-placeholder" />;
 
-    if (label.iconText) {
-      const match = label.iconText.match(/^([A-Za-z]+)(\d+.*)$/);
-      const parts = match ? [match[1], match[2]] : [label.iconText];
-      const partH = (ICON_BOX.h - (parts.length > 1 ? ICON_GAP : 0)) / parts.length;
-      return parts.map((part, i) => {
-        const partY = ICON_BOX.y + i * (partH + ICON_GAP);
-        const fs = Math.min((ICON_BOX.w * 1.7) / (part.length || 1), partH);
-        return (
-          <text
-            key={i}
-            x={ICON_BOX.x + ICON_BOX.w / 2}
-            y={partY + partH / 2}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={fs}
-            fill={markColor}
-            fontWeight="bold"
-            fontFamily={FONT}
-          >
-            {part}
-          </text>
-        );
-      });
-    }
-
-    if (label.iconSvg) {
-      const caption = label.iconCaption?.trim();
-      // With a caption the symbol shrinks into the top of the icon box
-      const box = caption
-        ? { ...ICON_BOX, h: ICON_BOX.h - CAPTION_HEIGHT - CAPTION_GAP }
-        : ICON_BOX;
-      const captionEl = caption ? (
-        <text
-          key="caption"
-          x={ICON_BOX.x + ICON_BOX.w / 2}
-          y={ICON_BOX.y + ICON_BOX.h - CAPTION_HEIGHT / 2}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={fittingFontSize(caption, ICON_BOX.w, CAPTION_HEIGHT * 1.25)}
-          fill={markColor}
-          fontWeight="bold"
-          fontFamily={FONT}
-        >
-          {caption}
-        </text>
-      ) : null;
-      return [renderSymbol(label.iconSvg, label.iconViewBox, box), captionEl];
-    }
-
-    return null;
-  }
-
-  function renderLine1() {
-    if (!label?.line1) return null;
-    const hasIcon = !!(label.iconSvg || label.iconText);
-    const isOnlyLine = !label.line2 && !label.line2Svg;
-    const box = isOnlyLine
-      ? hasIcon
-        ? SINGLE_LINE_BOX
-        : FULL_SINGLE_LINE_BOX
-      : hasIcon
-        ? LINE1_BOX
-        : FULL_LINE1_BOX;
-
-    const fs = fittingFontSize(label.line1, box.w, box.h);
-
-    return (
-      <text
-        x={box.x + box.w / 2}
-        y={box.y + box.h / 2}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={fs}
-        fill={markColor}
-        fontWeight="bold"
-        fontFamily={FONT}
-      >
-        {label.line1}
-      </text>
-    );
-  }
-
-  function renderLine2() {
-    if (!label) return null;
-    const hasIcon = !!(label.iconSvg || label.iconText);
-    const isOnlyLine = !label.line1;
-
-    if (label.line2Svg) {
-      const svgBox = isOnlyLine
-        ? hasIcon
-          ? SINGLE_LINE_BOX
-          : FULL_SINGLE_LINE_BOX
-        : hasIcon
-          ? LINE2_BOX
-          : FULL_LINE2_BOX;
-      // Use a nested <svg> with a viewBox cropped to the actual content area.
-      // label.line2ViewBox overrides the default SCREW_SVG_VIEWBOX for TRP images.
-      const vb = label.line2ViewBox ?? SCREW_SVG_VIEWBOX;
-      const encoded = encodeURIComponent(label.line2Svg);
-      return (
-        <svg
-          x={svgBox.x}
-          y={svgBox.y}
-          width={svgBox.w}
-          height={svgBox.h}
-          viewBox={vb}
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <defs>
-            <filter id="line2-to-white">
-              <feColorMatrix type="matrix" values={tint} />
-            </filter>
-          </defs>
-          <image
-            href={`data:image/svg+xml;charset=utf-8,${encoded}`}
-            x="0"
-            y="0"
-            width="793.70079"
-            height="1122.5197"
-            filter="url(#line2-to-white)"
-          />
-        </svg>
-      );
-    }
-
-    if (!label.line2) return null;
-    const box = isOnlyLine
-      ? hasIcon
-        ? SINGLE_LINE_BOX
-        : FULL_SINGLE_LINE_BOX
-      : hasIcon
-        ? LINE2_BOX
-        : FULL_LINE2_BOX;
-
-    const fs = fittingFontSize(label.line2, box.w, box.h);
-
-    return (
-      <text
-        x={box.x + box.w / 2}
-        y={box.y + box.h / 2}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={fs}
-        fill={markColor}
-        fontWeight="bold"
-        fontFamily={FONT}
-      >
-        {label.line2}
-      </text>
-    );
-  }
-
+  // A hairline stroke in the fill color hides antialiasing seams between triangles
+  const seam = { strokeWidth: 0.03, strokeLinejoin: "round" as const };
+  const rimColor = shade(baseColor, 0.12);
   return (
-    <svg
-      className="preview-svg"
-      viewBox={VB}
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        {/* Safari-compatible white filter for SVG <image> elements */}
-        <filter id="lp-to-white">
-          <feColorMatrix type="matrix" values={tint} />
-        </filter>
-      </defs>
-      {renderLabelShape()}
-      {renderIcon()}
-      {renderLine1()}
-      {renderLine2()}
+    <svg className="preview-svg" viewBox={data.viewBox} xmlns="http://www.w3.org/2000/svg">
+      <g style={{ filter: "drop-shadow(0 0 0.25px #64748b)" }}>
+        <path d={data.floor} fill={baseColor} stroke={baseColor} {...seam} />
+        <path d={data.rim} fill={rimColor} stroke={rimColor} {...seam} />
+      </g>
+      <path d={data.marks} fill={markColor} stroke={markColor} {...seam} />
     </svg>
   );
 }
-

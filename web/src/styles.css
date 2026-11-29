@@ -523,3 +523,14 @@ button:disabled {
   border-color: #166534;
   color: #86efac;
 }
+
+.preview-placeholder {
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 37.8 / 11.5;
+}
+
+.preview-error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
