@@ -1,6 +1,6 @@
 # Spec: Gridfinity bin generation
 
-Status: proposed
+Status: accepted
 Date: 2026-11-30
 
 ## Goal
@@ -23,8 +23,10 @@ exactly as it does today.
   - 7 mm height units.
   - 41.5 mm bin footprint (0.5 mm clearance).
   - The standard stepped base profile and stacking lip.
-- Do not copy geometry from Pred's model. Its license has not been checked. We
-  only match its label slot dimensions.
+- Do not copy geometry from Pred's model. It is licensed CC BY-NC 4.0, which
+  conflicts with this repo's MIT license (MIT permits commercial use). We only
+  measure its label slot so that Pred-style labels fit our bins. Credit Pred
+  for the label format in the README and page footer.
 - Use **manifold-3d** (WebAssembly, Apache 2.0) for boolean operations, because
   three.js has no robust union or subtract.
 - Load manifold-3d lazily, only when the user switches to Bin or Both mode, so
@@ -49,8 +51,8 @@ exactly as it does today.
 |---|---|---|
 | Must have | Width (units) | Shared with the label's "Units wide". 1–6. |
 | Must have | Depth (units) | 1–6. |
-| Must have | Height (7 mm units) | For example 3–12. Default 6. |
-| Must have | Label slot | On by default. Forced on in Both mode. |
+| Must have | Height (7 mm units) | 1–12 (7–84 mm). Default 6. |
+| Must have | Label slot | On by default. Forced on in Both mode. Needs a minimum height (about 3 units; measured in build step 2). |
 | Next | Dividers across the width | Count. Splits the bin into equal compartments. |
 | Next | Finger scoop | Curved front-bottom inside edge. |
 | Next | Magnet holes | 6 × 2 mm, in the base corners. |
@@ -77,6 +79,13 @@ Add one segmented control to the stage bar, next to "Units wide":
 
 - Depth, height and dividers are always visible.
 - Magnets, scoop and stacking lip sit under a collapsed "More" section.
+
+### Heights below the label-slot minimum
+
+- **Bin mode:** all heights 1–12 are available. Below the minimum, the label
+  slot switch turns off and reads "Needs 3+ units" (using the measured minimum).
+- **Both mode:** heights below the minimum are disabled. Switching to Both from
+  a shorter bin raises the height to the minimum.
 
 ### Preview
 
@@ -105,7 +114,12 @@ Add one segmented control to the stage bar, next to "Units wide":
 ## 3MF output
 
 - The bin is a single-color part on filament 1, with its own per-object print
-  settings, stored the same way the label's settings are.
+  settings, stored the same way the label's settings are:
+  - 0.2 mm layers.
+  - Walls modeled at 1.2 mm (3 lines with a 0.4 mm nozzle), so they print
+    solid without infill gaps.
+  - 15% sparse infill (affects only the base).
+  - No brim, no supports. The base chamfers are 45° and print unsupported.
 - The label stays two-color (filament 1 body, filament 2 text and symbols).
 - Bins and labels go in the same 3MF as separate objects. The slicer handles
   arrangement.
@@ -148,10 +162,12 @@ interface BundleItem {
    - Bundle support for `bin` and `pair` items.
 4. **Extras.** Dividers, magnet holes, finger scoop.
 
-## Open questions
+## Decisions
 
-- What is the license of Pred's model? It decides whether we may reference its
-  geometry beyond measured slot dimensions.
-- Should the bin use its own print settings (for example a different wall count)
-  rather than the label's?
-- What height range should we offer, and which default?
+- **Geometry source:** our own, from the Gridfinity spec. Pred's model is
+  CC BY-NC 4.0, so none of its files or geometry go in this MIT repo. Bins must
+  accept Pred-style labels; we match the slot by measurement only.
+- **Print settings:** bins get their own settings (see 3MF output). Labels keep
+  theirs.
+- **Heights:** 1–12 units, default 6. The label slot needs a minimum height,
+  handled as described under UI.
