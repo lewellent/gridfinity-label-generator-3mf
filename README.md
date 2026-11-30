@@ -12,6 +12,8 @@ Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen
 - Label / text colors drive the preview. Slicers take the actual colors from your filament slots, so load the text color into slot 2.
 - Removed from the original: STL export, the CNC Kitchen store label catalog, and the store header.
 
+Live site: https://lewellent.github.io/gridfinity-label-generator-3mf/ (deployed from `main` by GitHub Actions).
+
 Run locally:
 
 ```bash
