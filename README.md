@@ -7,7 +7,7 @@ Fork of [CNC Kitchen's Gridfinity Label Generator](https://github.com/CNCKitchen
 - Drive symbols (Phillips, Torx, Hex, Robertson, Slot) can print a standard bit size with the symbol (PH2, T-20, H4, SQ2, SL5.5…): under it on 1-unit labels, beside it on 2- and 3-unit labels.
 - The preview is drawn from the generated geometry, so it matches the exported file.
 - Labels from 1 to 6 Gridfinity units wide.
-- Print batches: add labels to a cart (with quantities), then download them all in one 3MF; arrange or split plates in the slicer as needed. The batch is kept in the browser between visits.
+- Label sets: add labels to a set (with quantities), then download them all in one 3MF; arrange or split plates in the slicer as needed. The set is kept in the browser between visits.
 - Each label carries object-level print settings (0.2 mm layers, Arachne walls, no brim); presets are untouched.
 - Label / text colors drive the preview. Slicers take the actual colors from your filament slots, so load the text color into slot 2.
 - Removed from the original: STL export, the CNC Kitchen store label catalog, and the store header.

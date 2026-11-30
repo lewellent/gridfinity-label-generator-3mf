@@ -185,7 +185,7 @@ export function App() {
                 disabled={!hasText(previewLabel)}
                 onClick={addToBatch}
               >
-                Add to batch
+                Add to set
               </button>
             </div>
           </div>

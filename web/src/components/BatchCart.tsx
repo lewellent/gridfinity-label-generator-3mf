@@ -59,7 +59,7 @@ export function BatchCart({
         ref={fabRef}
         type="button"
         className="cart-fab"
-        aria-label={`Open print batch (${countText})`}
+        aria-label={`Open label set (${countText})`}
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
@@ -86,16 +86,16 @@ export function BatchCart({
       {open ? <div className="cart-backdrop" onClick={close} /> : null}
       <aside
         className={`cart${open ? " cart-open" : ""}`}
-        aria-label="Print batch"
+        aria-label="Label set"
       >
         <div className="cart-head">
-          <span className="cart-title">Print batch</span>
+          <span className="cart-title">Label set</span>
           <span className="cart-count">{countText}</span>
           <button
             ref={closeRef}
             type="button"
             className="cart-close"
-            aria-label="Close print batch"
+            aria-label="Close label set"
             onClick={close}
           >
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -112,7 +112,7 @@ export function BatchCart({
         <div className="cart-body">
           {items.length === 0 ? (
             <p className="cart-empty">
-              Design a label and press <strong>Add to batch</strong>. Everything
+              Design a label and press <strong>Add to set</strong>. Everything
               you add downloads together in one 3MF file.
             </p>
           ) : (
@@ -185,11 +185,11 @@ export function BatchCart({
             disabled={items.length === 0 || busy}
             onClick={onDownload}
           >
-            {busy ? "Building 3MF…" : `Download batch (${countText})`}
+            {busy ? "Building 3MF…" : `Download set (${countText})`}
           </button>
           {items.length > 0 ? (
             <button type="button" className="cart-clear" onClick={onClear}>
-              Clear batch
+              Clear set
             </button>
           ) : null}
         </div>
