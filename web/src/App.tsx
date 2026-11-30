@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { LabelForm } from "./components/LabelForm";
 import { LabelPreview } from "./components/LabelPreview";
 import { ColorSettings, type LabelColors } from "./components/ColorSettings";
 import { FontPicker } from "./components/FontPicker";
 import { BatchCart, type BatchItem } from "./components/BatchCart";
-import { downloadLabel, downloadLabels, labelFootprint } from "./services/api";
-import { fitsOnPlate } from "./services/threemf";
+import { downloadLabel, downloadLabels } from "./services/api";
 import { saveBlob } from "./services/download";
 import { DEFAULT_FONT } from "./data/fonts";
 import type { LabelInput, LabelWidth } from "./types/label";
@@ -75,18 +74,8 @@ export function App() {
     }
   }, [batch]);
 
-  // How many more copies of the label being edited still fit on one plate
-  const roomLeft = useMemo(() => {
-    if (!previewLabel) return 0;
-    const sizes = expand(batch).map(labelFootprint);
-    const next = labelFootprint(previewLabel);
-    let n = 0;
-    while (n < 200 && fitsOnPlate([...sizes, ...Array(n + 1).fill(next)])) n++;
-    return n;
-  }, [batch, previewLabel]);
-
   const addToBatch = () => {
-    if (!hasText(previewLabel) || roomLeft <= 0) return;
+    if (!hasText(previewLabel)) return;
     const key = JSON.stringify(previewLabel);
     const same = batch.find((i) => JSON.stringify(i.label) === key);
     if (same) {
@@ -146,8 +135,8 @@ export function App() {
             >
               Pred's Gridfinity bins with printable labels
             </a>
-            . Add a symbol, bit size and font, collect a batch, and download one
-            3MF that's ready to slice.
+            . Choose a symbol, bit size, font and colors, then make as many
+            labels as you like and download them all in one 3MF file.
           </p>
         </header>
 
@@ -160,7 +149,11 @@ export function App() {
             />
           </div>
           <div className="stage-bar">
-            <div className="seg seg-width" role="group" aria-labelledby="width-label">
+            <div
+              className="seg seg-width"
+              role="group"
+              aria-labelledby="width-label"
+            >
               <span id="width-label" className="seg-label">
                 Units wide
               </span>
@@ -189,8 +182,7 @@ export function App() {
               <button
                 type="button"
                 className="add-batch"
-                disabled={!hasText(previewLabel) || roomLeft <= 0}
-                title={roomLeft <= 0 ? "The plate is full" : undefined}
+                disabled={!hasText(previewLabel)}
                 onClick={addToBatch}
               >
                 Add to batch
@@ -242,7 +234,6 @@ export function App() {
       </div>
       <BatchCart
         items={batch}
-        roomLeft={roomLeft}
         newestId={newestId}
         baseColor={colors.baseColor}
         markColor={colors.markColor}

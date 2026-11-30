@@ -162,12 +162,6 @@ function plateRowsHeight(rows: { height: number }[], gap: number): number {
   return rows.reduce((acc, r) => acc + r.height, 0) + gap * Math.max(0, rows.length - 1);
 }
 
-/** Whether objects of these footprints (mm) fit on one plate with the shelf layout. */
-export function fitsOnPlate(sizes: { w: number; h: number }[], plate = 256): boolean {
-  const area = usableArea(plate);
-  return plateRowsHeight(shelfRows(sizes, area.width, LABEL_GAP), LABEL_GAP) <= area.height;
-}
-
 /** Simple row-major shelf layout, centred in the usable area of the plate. */
 function layout(sizes: { w: number; h: number }[], plate: number, gap = LABEL_GAP): { x: number; y: number }[] {
   const area = usableArea(plate);

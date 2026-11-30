@@ -10,8 +10,6 @@ export interface BatchItem {
 
 interface BatchCartProps {
   items: BatchItem[];
-  /** How many more copies of the label being edited still fit on the plate. */
-  roomLeft: number;
   newestId: string | null;
   baseColor: string;
   markColor: string;
@@ -24,7 +22,6 @@ interface BatchCartProps {
 
 export function BatchCart({
   items,
-  roomLeft,
   newestId,
   baseColor,
   markColor,
@@ -116,13 +113,12 @@ export function BatchCart({
           {items.length === 0 ? (
             <p className="cart-empty">
               Design a label and press <strong>Add to batch</strong>. Everything
-              you add downloads together as one 3MF, laid out on a single plate.
+              you add downloads together in one 3MF file.
             </p>
           ) : (
             <ul className="cart-list">
               {items.map((item) => {
                 const units = item.label.labelWidth ?? 1;
-                const fullAt = roomLeft <= 0;
                 return (
                   <li
                     key={item.id}
@@ -162,8 +158,6 @@ export function BatchCart({
                         <button
                           type="button"
                           aria-label="One more copy"
-                          disabled={fullAt}
-                          title={fullAt ? "The plate is full" : undefined}
                           onClick={() => onQuantity(item.id, item.quantity + 1)}
                         >
                           +
@@ -185,13 +179,6 @@ export function BatchCart({
         </div>
 
         <div className="cart-foot">
-          {items.length > 0 ? (
-            <p className="cart-room">
-              {roomLeft > 0
-                ? `Room on the plate for about ${roomLeft} more like the one you're editing.`
-                : "The plate is full. Download this batch and start another."}
-            </p>
-          ) : null}
           <button
             type="button"
             className="cart-download"

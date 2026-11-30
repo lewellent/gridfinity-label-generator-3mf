@@ -746,13 +746,6 @@ a {
   border-top: 2px dashed rgba(21, 23, 61, 0.2);
 }
 
-.cart-room {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.4;
-  color: var(--ink-soft);
-}
-
 .cart-download {
   padding: 14px 18px;
   border: 3px solid var(--ink);

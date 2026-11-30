@@ -18,7 +18,3 @@ export function downloadLabel(label: LabelInput): Promise<Blob> {
   return downloadLabels([label]);
 }
 
-/** Approximate footprint of a label on the plate, in mm. */
-export function labelFootprint(label: LabelInput): { w: number; h: number } {
-  return { w: 37.8 + ((label.labelWidth ?? 1) - 1) * 42, h: 11.5 };
-}
