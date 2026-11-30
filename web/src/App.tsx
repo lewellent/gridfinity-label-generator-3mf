@@ -185,7 +185,7 @@ export function App() {
                 disabled={!hasText(previewLabel)}
                 onClick={addToBatch}
               >
-                Add to set
+                Add to bundle
               </button>
             </div>
           </div>
