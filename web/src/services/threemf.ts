@@ -124,9 +124,22 @@ function bounds(parts: ThreeMfPart[]) {
   return { minX, minY, minZ, maxX, maxY, maxZ };
 }
 
-// 3 mm clear at each plate edge, enough for a 6-unit label (247.8 mm) on a 256 mm plate
-const PLATE_MARGIN = 6;
+// Where labels may go on the plate (plate y = 0 is the front edge):
+// - 3 mm clear at the left and right edges, enough for a 6-unit label (247.8 mm)
+// - the front 30 mm stays clear of the X1-series excluded corner (18 x 28 mm, front left)
+// - the back 45 mm stays free for the prime tower (about 35 mm square) on two-color prints
+const PLATE_SIDE_MARGIN = 3;
+const PLATE_FRONT_RESERVE = 30;
+const PLATE_BACK_RESERVE = 45;
 const LABEL_GAP = 3;
+
+function usableArea(plate: number) {
+  return {
+    width: plate - 2 * PLATE_SIDE_MARGIN,
+    height: plate - PLATE_FRONT_RESERVE - PLATE_BACK_RESERVE,
+    centreY: PLATE_FRONT_RESERVE + (plate - PLATE_FRONT_RESERVE - PLATE_BACK_RESERVE) / 2,
+  };
+}
 
 function shelfRows(sizes: { w: number; h: number }[], usable: number, gap: number) {
   const rows: { items: number[]; width: number; height: number }[] = [];
@@ -151,17 +164,18 @@ function plateRowsHeight(rows: { height: number }[], gap: number): number {
 
 /** Whether objects of these footprints (mm) fit on one plate with the shelf layout. */
 export function fitsOnPlate(sizes: { w: number; h: number }[], plate = 256): boolean {
-  const usable = plate - PLATE_MARGIN;
-  return plateRowsHeight(shelfRows(sizes, usable, LABEL_GAP), LABEL_GAP) <= usable;
+  const area = usableArea(plate);
+  return plateRowsHeight(shelfRows(sizes, area.width, LABEL_GAP), LABEL_GAP) <= area.height;
 }
 
-/** Simple row-major shelf layout centred on the plate. */
+/** Simple row-major shelf layout, centred in the usable area of the plate. */
 function layout(sizes: { w: number; h: number }[], plate: number, gap = LABEL_GAP): { x: number; y: number }[] {
-  const rows = shelfRows(sizes, plate - PLATE_MARGIN, gap);
+  const area = usableArea(plate);
+  const rows = shelfRows(sizes, area.width, gap);
   const totalH = plateRowsHeight(rows, gap);
   const centres: { x: number; y: number }[] = new Array(sizes.length);
-  // Fill from the top of the plate down so the first label is at the top
-  let y = plate / 2 + totalH / 2;
+  // Fill from the back of the usable area forward so the first label is furthest back
+  let y = area.centreY + totalH / 2;
   for (const r of rows) {
     let x = plate / 2 - r.width / 2;
     for (const i of r.items) {
