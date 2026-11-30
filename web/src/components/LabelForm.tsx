@@ -30,7 +30,7 @@ import trpPanSelfTapSvg from "../assets/TRP_panHead_selfTapping.svg?raw";
 
 const CLIPARTS = [
   { id: "hex",          label: "Hex",         svg: hexSvg,         viewBox: "299 276 111 111" },
-  { id: "insert",       label: "Insert",      svg: insertSvg,      viewBox: "537 346 75 98"  },
+  { id: "insert",       label: "Insert",      svg: insertSvg,      viewBox: "292 294 116 132" },
   { id: "lockwasher",   label: "Lock Washer", svg: lockwasherSvg,  viewBox: "38 564 111 111" },
   { id: "nut",          label: "Nut",         svg: nutSvg,         viewBox: "307 549 137 120" },
   { id: "square_nut",   label: "Square nut",  svg: squareNutSvg,   viewBox: "-11 -11 130 130" },

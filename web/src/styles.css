@@ -377,6 +377,11 @@ a {
   text-align: center;
 }
 
+/* Slight relief on the symbols, lit from the top left like the label preview */
+.tile svg {
+  filter: drop-shadow(-0.5px -0.5px 0 rgba(255, 255, 255, 0.8)) drop-shadow(1px 1.5px 0.5px rgba(21, 23, 61, 0.35));
+}
+
 .tile:hover {
   border-color: var(--ink-soft);
 }
@@ -449,6 +454,7 @@ a {
 }
 
 .font-sample {
+  text-shadow: -0.5px -0.5px 0 rgba(255, 255, 255, 0.8), 1px 1.5px 0.5px rgba(21, 23, 61, 0.3);
   font-size: 1.7rem;
   line-height: 1.15;
   white-space: nowrap;
