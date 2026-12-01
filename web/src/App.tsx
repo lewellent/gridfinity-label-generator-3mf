@@ -4,13 +4,27 @@ import { LabelPreview } from "./components/LabelPreview";
 import { ColorSettings, type LabelColors } from "./components/ColorSettings";
 import { FontPicker } from "./components/FontPicker";
 import { BatchCart, type BatchItem } from "./components/BatchCart";
-import { downloadLabel, downloadLabels } from "./services/api";
+import { BinForm } from "./components/BinForm";
+import { BinPreview } from "./components/BinPreview";
+import { downloadBin, downloadLabel, downloadLabels } from "./services/api";
 import { saveBlob } from "./services/download";
 import { DEFAULT_FONT } from "./data/fonts";
 import type { LabelInput, LabelWidth } from "./types/label";
+import { BIN_HEIGHT_DEFAULT, type BinInput } from "./types/bin";
 
 const FORM_ID = "label-form";
 const WIDTHS = [1, 2, 3, 4, 5, 6] as const;
+
+type Mode = "label" | "bin";
+const MODES: { id: Mode; name: string }[] = [
+  { id: "label", name: "Label" },
+  { id: "bin", name: "Bin" },
+];
+
+/** Outside width in mm of a label or bin `w` units wide. */
+function widthMm(mode: Mode, w: number): string {
+  return (mode === "bin" ? w * 42 - 0.5 : 37.8 + (w - 1) * 42).toFixed(1);
+}
 
 function slugifyTitle(value: string): string {
   return (
@@ -56,7 +70,14 @@ function hasText(label: LabelInput | null): label is LabelInput {
 export function App() {
   const [previewLabel, setPreviewLabel] = useState<LabelInput | null>(null);
   const [font, setFont] = useState(DEFAULT_FONT);
+  const [mode, setMode] = useState<Mode>("label");
   const [labelWidth, setLabelWidth] = useState<LabelWidth>(1);
+  const [binShape, setBinShape] = useState<Omit<BinInput, "widthUnits">>({
+    depthUnits: 1,
+    heightUnits: BIN_HEIGHT_DEFAULT,
+    stackingLip: true,
+  });
+  const bin: BinInput = { ...binShape, widthUnits: labelWidth };
   const [colors, setColors] = useState<LabelColors>({
     baseColor: "#1E1E1E",
     markColor: "#FFFFFF",
@@ -107,6 +128,23 @@ export function App() {
     }
   };
 
+  const handleBinDownload = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      saveBlob(
+        await downloadBin(bin),
+        `bin-${bin.widthUnits}x${bin.depthUnits}x${bin.heightUnits}.3mf`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "The 3MF could not be created.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDownload = async (label: LabelInput) => {
     setError("");
     setBusy(true);
@@ -141,14 +179,30 @@ export function App() {
         </header>
 
         <section className="stage" aria-label="Label preview">
-          <div className="tray">
-            <LabelPreview
-              label={previewLabel}
-              baseColor={colors.baseColor}
-              markColor={colors.markColor}
-            />
+          <div className={`tray${mode === "bin" ? " tray-bin" : ""}`}>
+            {mode === "bin" ? (
+              <BinPreview bin={bin} color={colors.baseColor} />
+            ) : (
+              <LabelPreview
+                label={previewLabel}
+                baseColor={colors.baseColor}
+                markColor={colors.markColor}
+              />
+            )}
           </div>
           <div className="stage-bar">
+            <div className="seg seg-mode" role="group" aria-label="What to make">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={mode === m.id}
+                  onClick={() => setMode(m.id)}
+                >
+                  {m.name}
+                </button>
+              ))}
+            </div>
             <div
               className="seg seg-width"
               role="group"
@@ -162,31 +216,44 @@ export function App() {
                   key={w}
                   type="button"
                   aria-pressed={labelWidth === w}
-                  aria-label={`${w} ${w === 1 ? "unit" : "units"}, ${(37.8 + (w - 1) * 42).toFixed(1)} mm`}
+                  aria-label={`${w} ${w === 1 ? "unit" : "units"}, ${widthMm(mode, w)} mm`}
                   onClick={() => setLabelWidth(w)}
                 >
                   {w}
-                  <small>{(37.8 + (w - 1) * 42).toFixed(1)} mm</small>
+                  <small>{widthMm(mode, w)} mm</small>
                 </button>
               ))}
             </div>
             <div className="stage-actions">
-              <button
-                type="submit"
-                form={FORM_ID}
-                className="download-one"
-                disabled={busy}
-              >
-                Download this label
-              </button>
-              <button
-                type="button"
-                className="add-batch"
-                disabled={!hasText(previewLabel)}
-                onClick={addToBatch}
-              >
-                Add to bundle
-              </button>
+              {mode === "bin" ? (
+                <button
+                  type="button"
+                  className="add-batch"
+                  disabled={busy}
+                  onClick={handleBinDownload}
+                >
+                  {busy ? "Building 3MF…" : "Download bin"}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="submit"
+                    form={FORM_ID}
+                    className="download-one"
+                    disabled={busy}
+                  >
+                    Download this label
+                  </button>
+                  <button
+                    type="button"
+                    className="add-batch"
+                    disabled={!hasText(previewLabel)}
+                    onClick={addToBatch}
+                  >
+                    Add to bundle
+                  </button>
+                </>
+              )}
             </div>
           </div>
           {error ? (
@@ -203,14 +270,30 @@ export function App() {
             labelWidth={labelWidth}
             onGenerate={handleDownload}
             onPreviewChange={setPreviewLabel}
+            hidden={mode === "bin"}
           />
-          <div className="side">
-            <FontPicker
-              value={font}
-              sample={previewLabel?.line1 ?? ""}
-              onChange={setFont}
+          {mode === "bin" ? (
+            <BinForm
+              value={bin}
+              onChange={({ widthUnits, ...rest }) => {
+                setLabelWidth(widthUnits);
+                setBinShape(rest);
+              }}
             />
-            <ColorSettings value={colors} onChange={setColors} />
+          ) : null}
+          <div className="side">
+            {mode === "label" ? (
+              <FontPicker
+                value={font}
+                sample={previewLabel?.line1 ?? ""}
+                onChange={setFont}
+              />
+            ) : null}
+            <ColorSettings
+              value={colors}
+              onChange={setColors}
+              binOnly={mode === "bin"}
+            />
           </div>
         </div>
 

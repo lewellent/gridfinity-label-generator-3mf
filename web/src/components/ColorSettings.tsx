@@ -50,19 +50,30 @@ function ColorField({ label, hint, value, onChange }: ColorFieldProps) {
 interface ColorSettingsProps {
   value: LabelColors;
   onChange: (next: LabelColors) => void;
+  /** Bin mode has one part, so only the filament 1 color applies. */
+  binOnly?: boolean;
 }
 
 /** Preview colors. The 3MF stores which filament each part uses, not the color itself. */
-export function ColorSettings({ value, onChange }: ColorSettingsProps) {
+export function ColorSettings({ value, onChange, binOnly = false }: ColorSettingsProps) {
   const set = (patch: Partial<LabelColors>) => onChange({ ...value, ...patch });
   return (
     <section className="card">
       <h2>Colors</h2>
-      <ColorField label="Label" hint="Filament 1" value={value.baseColor} onChange={(c) => set({ baseColor: c })} />
-      <ColorField label="Text and symbols" hint="Filament 2" value={value.markColor} onChange={(c) => set({ markColor: c })} />
-      <p className="hint">
-        These colors are for the preview. In Bambu Studio or OrcaSlicer, load the text color into filament slot 2.
-      </p>
+      {binOnly ? (
+        <>
+          <ColorField label="Bin" hint="Filament 1" value={value.baseColor} onChange={(c) => set({ baseColor: c })} />
+          <p className="hint">This color is for the preview. The bin prints with filament 1.</p>
+        </>
+      ) : (
+        <>
+          <ColorField label="Label" hint="Filament 1" value={value.baseColor} onChange={(c) => set({ baseColor: c })} />
+          <ColorField label="Text and symbols" hint="Filament 2" value={value.markColor} onChange={(c) => set({ markColor: c })} />
+          <p className="hint">
+            These colors are for the preview. In Bambu Studio or OrcaSlicer, load the text color into filament slot 2.
+          </p>
+        </>
+      )}
     </section>
   );
 }

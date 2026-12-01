@@ -1,2 +1,2 @@
-export const BUILD_TIME_ISO = "2026-11-30T23:02:31.702Z";
-export const BUILD_ID = "1796079751702";
+export const BUILD_TIME_ISO = "2026-12-01T12:05:54.468Z";
+export const BUILD_ID = "1796126754469";

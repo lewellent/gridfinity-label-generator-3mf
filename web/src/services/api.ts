@@ -1,4 +1,5 @@
 import type { LabelInput } from "../types/label";
+import type { BinInput } from "../types/bin";
 import { generateLabelParts } from "./labelGenerator";
 import { build3mf } from "./threemf";
 
@@ -18,3 +19,11 @@ export function downloadLabel(label: LabelInput): Promise<Blob> {
   return downloadLabels([label]);
 }
 
+
+/** Single-color bin 3MF (filament 1) with the bin's own print settings. */
+export async function downloadBin(bin: BinInput): Promise<Blob> {
+  const { generateBinParts } = await import("./binGenerator");
+  const bytes = build3mf([await generateBinParts(bin)]);
+  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  return new Blob([buf], { type: "model/3mf" });
+}

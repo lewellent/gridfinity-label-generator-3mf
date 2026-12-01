@@ -918,3 +918,82 @@ a {
 .masthead a {
   color: var(--paper);
 }
+
+/* ---------- Bin mode ---------- */
+
+[hidden] {
+  display: none !important;
+}
+
+.seg-mode button {
+  min-width: 76px;
+  font-size: 1.05rem;
+}
+
+.tray-bin {
+  padding: 12px;
+}
+
+.bin-preview {
+  position: relative;
+  width: 100%;
+}
+
+.bin-canvas {
+  width: 100%;
+  height: clamp(260px, 42vw, 420px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.bin-canvas:active {
+  cursor: grabbing;
+}
+
+.bin-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bin-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.seg-units {
+  flex-wrap: wrap;
+  border-radius: var(--r-control);
+}
+
+.seg-units button {
+  min-width: 40px;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.check small {
+  grid-column: 2;
+  font-weight: 500;
+  color: var(--ink-soft);
+}

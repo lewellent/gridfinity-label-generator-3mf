@@ -67,6 +67,8 @@ interface LabelFormProps {
   labelWidth: LabelWidth;
   onGenerate: (input: LabelInput) => Promise<void>;
   onPreviewChange: (label: LabelInput) => void;
+  /** Hidden rather than unmounted, so the label keeps its state across modes */
+  hidden?: boolean;
 }
 
 function SvgThumb({ svg, viewBox }: { svg: string; viewBox: string }) {
@@ -83,7 +85,7 @@ function SvgThumb({ svg, viewBox }: { svg: string; viewBox: string }) {
   );
 }
 
-export function LabelForm({ id, font, labelWidth, onGenerate, onPreviewChange }: LabelFormProps) {
+export function LabelForm({ id, font, labelWidth, onGenerate, onPreviewChange, hidden }: LabelFormProps) {
   const [line1, setLine1] = useState("M3x10");
   const [line2, setLine2] = useState("Screw");
   const [line2Mode, setLine2Mode] = useState<"text" | "image">("text");
@@ -122,7 +124,7 @@ export function LabelForm({ id, font, labelWidth, onGenerate, onPreviewChange }:
   };
 
   return (
-    <form id={id} className="label-form" onSubmit={handleSubmit}>
+    <form id={id} className="label-form" onSubmit={handleSubmit} hidden={hidden}>
       <section className="card">
         <h2>Text</h2>
         <label className="field">
